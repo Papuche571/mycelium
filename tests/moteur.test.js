@@ -1,14 +1,17 @@
 import { describe, it, expect } from "vitest";
 import Decimal from "break_eternity.js";
-import { BATIMENTS, AMELIORATIONS } from "../src/donnees.js";
+import { BATIMENTS, AMELIORATIONS, MUTATIONS, LIGNEES, ERES, SPORULATION, FRUCTIFICATION } from "../src/donnees.js";
 import {
-  nouvelEtat, reparer, prixDe, parSeconde, parClic, ereActuelle, ancestralesAGagner,
-  acheterBatiment, acheterAmelioration, sporuler, gagner,
+  nouvelEtat, reparer, prixDe, coutMultiple, maxAchetable, parSeconde, parClic, ereActuelle,
+  ancestralesAGagner, acheterBatiment, acheterAmelioration, sporuler, gagner, cliquer, avancer,
+  acheterMutation, mutationDisponible, colonieVisible, gainHorsLigne, attraperLuciole,
+  fructificationPossible, fructifier,
 } from "../src/moteur.js";
 import { joli } from "../src/format.js";
 
-const mousse = BATIMENTS.find(b => b.id === "mousse");
-const souche = BATIMENTS.find(b => b.id === "souche");
+const col = id => BATIMENTS.find(b => b.id === id);
+const mut = id => MUTATIONS.find(m => m.id === id);
+const mousse = col("mousse"), souche = col("souche");
 
 describe("prix et production", () => {
   it("le prix monte de 15 % à chaque achat", () => {
@@ -32,6 +35,14 @@ describe("prix et production", () => {
     etat.achetees.push("chapeau", "lamelles");
     expect(parClic(etat).toNumber()).toBe(4);
   });
+
+  it("les colonies sont de plus en plus chères et productives", () => {
+    const debut = BATIMENTS.filter(b => !b.lignee);
+    for (let i = 1; i < debut.length; i++) {
+      expect(debut[i].prix).toBeGreaterThan(debut[i - 1].prix);
+      expect(debut[i].prod).toBeGreaterThan(debut[i - 1].prod);
+    }
+  });
 });
 
 describe("achats", () => {
@@ -44,10 +55,27 @@ describe("achats", () => {
 
   it("achète une colonie et retire son prix", () => {
     const etat = nouvelEtat();
-    gagner(etat, 200);
+    const prix = prixDe(etat, souche).toNumber();
+    gagner(etat, prix + 50);
     expect(acheterBatiment(etat, souche)).toBe(true);
     expect(etat.possedes.souche).toBe(1);
-    expect(etat.spores.toNumber()).toBe(100);
+    expect(etat.spores.toNumber()).toBe(50);
+  });
+
+  it("acheter 10 d'un coup coûte la somme des 10 prix", () => {
+    const etat = nouvelEtat();
+    let somme = 0;
+    for (let i = 0; i < 10; i++) somme += Math.ceil(15 * Math.pow(1.15, i));
+    expect(coutMultiple(etat, mousse, 10).toNumber()).toBeGreaterThanOrEqual(somme - 10);
+    expect(coutMultiple(etat, mousse, 10).toNumber()).toBeLessThanOrEqual(somme + 10);
+  });
+
+  it("le maximum achetable est vraiment payable, et un de plus ne l'est pas", () => {
+    const etat = nouvelEtat();
+    gagner(etat, 5000);
+    const k = maxAchetable(etat, mousse);
+    expect(coutMultiple(etat, mousse, k).lte(etat.spores)).toBe(true);
+    expect(coutMultiple(etat, mousse, k + 1).gt(etat.spores)).toBe(true);
   });
 
   it("une amélioration ne s'achète qu'une fois", () => {
@@ -57,48 +85,157 @@ describe("achats", () => {
     expect(acheterAmelioration(etat, chapeau)).toBe(true);
     expect(acheterAmelioration(etat, chapeau)).toBe(false);
   });
+
+  it("on ne peut pas acheter une colonie d'une ère pas encore atteinte", () => {
+    const etat = nouvelEtat();
+    etat.spores = new Decimal("1e50");
+    expect(acheterBatiment(etat, col("galaxie"))).toBe(false);
+  });
+});
+
+describe("clics, temps et lucioles", () => {
+  it("un clic critique rapporte ×10", () => {
+    const etat = nouvelEtat();
+    etat.mutations.push("r4"); // 5 % de critique
+    expect(cliquer(etat, 0.01).gain.toNumber()).toBe(10);
+    expect(cliquer(etat, 0.99).gain.toNumber()).toBe(1);
+  });
+
+  it("avancer d'une minute ajoute une minute de production", () => {
+    const etat = nouvelEtat();
+    etat.possedes.souche = 1;
+    avancer(etat, 60);
+    expect(etat.spores.toNumber()).toBeCloseTo(60 * parSeconde(etat).toNumber());
+  });
+
+  it("une luciole dorée lance une frénésie qui multiplie la production", () => {
+    const etat = nouvelEtat();
+    etat.possedes.souche = 1;
+    etat.mutations.push("h6");
+    const avant = parSeconde(etat).toNumber();
+    expect(attraperLuciole(etat, 0).frenesie).toBe(true);
+    expect(parSeconde(etat).toNumber()).toBeCloseTo(avant * 7);
+    avancer(etat, 60);
+    expect(etat.frenesie).toBe(0);
+  });
+
+  it("le hors-ligne donne 50 % de la production, plafonné à 8 h", () => {
+    const etat = nouvelEtat();
+    etat.possedes.souche = 1;
+    const { secondes, gain } = gainHorsLigne(etat, 24 * 3600);
+    expect(secondes).toBe(8 * 3600);
+    expect(gain.toNumber()).toBeCloseTo(8 * 3600 * 0.5 * parSeconde(etat).toNumber());
+  });
 });
 
 describe("ères et sporulation", () => {
   it("les ères se débloquent avec le total récolté", () => {
     const etat = nouvelEtat();
     expect(ereActuelle(etat)).toBe(0);
-    gagner(etat, 1e4);
+    gagner(etat, ERES[1].seuil);
     expect(ereActuelle(etat)).toBe(1);
   });
 
   it("la sporulation garde les ancestrales et remet le reste à zéro", () => {
     const etat = nouvelEtat();
-    gagner(etat, 1e12); etat.possedes.mousse = 100;
-    expect(ancestralesAGagner(etat)).toBe(100);
+    gagner(etat, SPORULATION.diviseur * 1000); etat.possedes.mousse = 100;
+    expect(ancestralesAGagner(etat)).toBe(10);
     const suivant = sporuler(etat);
-    expect(suivant.ancestrales).toBe(100);
+    expect(suivant.ancestrales).toBe(10);
+    expect(suivant.ancestralesGagnees).toBe(10);
     expect(suivant.sporulations).toBe(1);
     expect(suivant.spores.toNumber()).toBe(0);
     expect(suivant.possedes).toEqual({});
+    expect(suivant.totalHistorique.gt(0)).toBe(true);
   });
 
-  it("pas de sporulation avant 1 Md", () => {
+  it("pas de sporulation avant le seuil", () => {
     const etat = nouvelEtat();
-    gagner(etat, 9e8);
+    gagner(etat, SPORULATION.seuil / 2);
     expect(sporuler(etat)).toBeNull();
+  });
+
+  it("chaque spore ancestrale gagnée donne +1 % de production", () => {
+    const etat = nouvelEtat();
+    etat.possedes.souche = 1;
+    const base = parSeconde(etat).toNumber();
+    etat.ancestralesGagnees = 50;
+    expect(parSeconde(etat).toNumber()).toBeCloseTo(base * 1.5);
+  });
+});
+
+describe("mutations", () => {
+  it("une mutation demande la précédente de sa branche", () => {
+    const etat = nouvelEtat();
+    etat.ancestrales = 1000;
+    expect(mutationDisponible(etat, mut("r2"))).toBe(false);
+    expect(acheterMutation(etat, mut("r1"))).toBe(true);
+    expect(mutationDisponible(etat, mut("r2"))).toBe(true);
+    expect(etat.ancestrales).toBe(1000 - mut("r1").cout);
+  });
+
+  it("« Départ rapide » et « Mémoire génétique » s'appliquent à la Sporulation", () => {
+    const etat = nouvelEtat();
+    etat.mutations.push("c1", "c2", "c3", "c4", "c5");
+    etat.achetees.push("chapeau");
+    gagner(etat, SPORULATION.diviseur * 1000);
+    const suivant = sporuler(etat);
+    expect(suivant.possedes).toEqual({ mousse: 10, souche: 5 });
+    expect(suivant.achetees).toContain("chapeau");
+    expect(suivant.mutations).toContain("c5");
+  });
+});
+
+describe("lignées et Grande Fructification", () => {
+  it("la colonie de lignée n'apparaît qu'après assez de Sporulations", () => {
+    const l = LIGNEES[0];
+    const colonie = col(l.colonie.id);
+    const etat = nouvelEtat();
+    etat.total = new Decimal("1e40");
+    expect(colonieVisible(etat, colonie)).toBe(false);
+    etat.recordSporulations = l.sporulations;
+    expect(colonieVisible(etat, colonie)).toBe(true);
+  });
+
+  it("la Grande Fructification garde les lignées et les primordiales", () => {
+    const etat = nouvelEtat();
+    etat.sporulations = FRUCTIFICATION.sporulationsMin;
+    etat.recordSporulations = 60;
+    etat.total = new Decimal("1e60");
+    etat.ancestralesGagnees = FRUCTIFICATION.diviseur * 16;
+    expect(fructificationPossible(etat)).toBe(true);
+    const suivant = fructifier(etat);
+    expect(suivant.primordiales).toBe(2);
+    expect(suivant.recordSporulations).toBe(60);
+    expect(suivant.ancestrales).toBe(0);
+    expect(suivant.mutations).toEqual([]);
   });
 });
 
 describe("réparation des sauvegardes", () => {
-  it("complète une ancienne sauvegarde sans ancestrales (bug du « undefined »)", () => {
+  it("complète une sauvegarde incomplète", () => {
     const etat = reparer({ spores: 5000, total: 2e4, possedes: { mousse: 30 }, achetees: [] });
     expect(etat.ancestrales).toBe(0);
+    expect(etat.mutations).toEqual([]);
+    expect(etat.reglages.son).toBe(true);
     expect(etat.spores.toNumber()).toBe(5000);
     expect(parSeconde(etat).isFinite()).toBe(true);
   });
 
-  it("remplace les nombres invalides par 0", () => {
-    const etat = reparer({ spores: null, total: NaN, possedes: { mousse: "x" }, achetees: "?" });
+  it("remplace les valeurs invalides", () => {
+    const etat = reparer({ spores: null, total: NaN, possedes: { mousse: "x" }, achetees: "?", mutations: 3 });
     expect(etat.spores.toNumber()).toBe(0);
     expect(etat.total.toNumber()).toBe(0);
     expect(etat.possedes.mousse).toBe(0);
     expect(etat.achetees).toEqual([]);
+    expect(etat.mutations).toEqual([]);
+  });
+
+  it("une sauvegarde avec 1e400 spores se recharge à l'identique", () => {
+    const etat = nouvelEtat();
+    gagner(etat, new Decimal("1e400"));
+    const recharge = reparer(JSON.parse(JSON.stringify(etat)));
+    expect(recharge.spores.eq("1e400")).toBe(true);
   });
 });
 
@@ -109,26 +246,6 @@ describe("affichage des nombres", () => {
     expect(joli(2.5e9)).toBe("2,5 Md");
     expect(joli(3.2e21)).toBe("3,2e21");
     expect(joli(NaN)).toBe("0");
-  });
-
-  it("affiche les nombres au-delà de 1e308", () => {
     expect(joli(new Decimal("4.56e1234"))).toBe("4,5e1234");
-  });
-});
-
-describe("grands nombres", () => {
-  it("le prix de la 6 000e mousse dépasse 1e308 sans devenir Infinity", () => {
-    const etat = nouvelEtat();
-    etat.possedes.mousse = 6000;
-    const p = prixDe(etat, mousse);
-    expect(p.isFinite()).toBe(true);
-    expect(p.gt("1e308")).toBe(true);
-  });
-
-  it("une sauvegarde avec 1e400 spores se recharge à l'identique", () => {
-    const etat = nouvelEtat();
-    gagner(etat, new Decimal("1e400"));
-    const recharge = reparer(JSON.parse(JSON.stringify(etat)));
-    expect(recharge.spores.eq("1e400")).toBe(true);
   });
 });

@@ -3,44 +3,105 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Instrument+Sans:wght@400;600&display=swap">
 
-<main class="jeu">
-  <section class="sousbois" aria-label="Récolte">
-    <h1>Mycélium</h1>
-    <div>
+<div class="appli">
+  <header class="barre">
+    <div class="compte">
       <div class="compteur" id="compteur">0</div>
-      <div class="unite">spores</div>
+      <div class="sous-compteur"><span id="parSeconde">0</span> spores/s</div>
     </div>
+    <div class="monnaies">
+      <span class="pastille ancestrale" id="pastilleAncestrales" hidden title="Spores ancestrales"><i></i><b id="nbAncestrales">0</b></span>
+      <span class="pastille primordiale" id="pastillePrimordiales" hidden title="Spores primordiales"><i></i><b id="nbPrimordiales">0</b></span>
+    </div>
+  </header>
+
+  <section class="scene-zone" aria-label="Récolte">
+    <div class="ere-courante" id="ereCourante">Sol humide</div>
     <div class="zone" id="zone">
       <button class="cible" id="cible" aria-label="Récolter des spores">
         <svg viewBox="0 0 300 260" aria-hidden="true" id="scene"></svg>
       </button>
+      <canvas class="particules" id="particules" aria-hidden="true"></canvas>
+      <div class="frenesie" id="frenesie" hidden>Frénésie ×7 · <span id="frenesieReste">30</span> s</div>
     </div>
-    <div class="annonce" id="annonce" aria-live="polite"></div>
-    <div class="taux"><b id="parSeconde">0</b> spores / seconde · <b id="parClic">1</b> par clic</div>
+    <div class="par-clic"><span id="parClic">1</span> par clic</div>
   </section>
 
-  <section class="carnet">
-    <div>
-      <h2>Évolution</h2>
-      <ol class="frise" id="frise"></ol>
-    </div>
-    <div>
-      <h2>Colonies</h2>
-      <p class="vide">Chaque colonie produit des spores toute seule. Son prix monte de 15 % à chaque achat.</p>
-    </div>
-    <div class="liste" id="batiments"></div>
-    <h2>Améliorations</h2>
-    <div class="liste" id="ameliorations"></div>
-    <div class="sporulation" id="sporulation">
-      <h2>Sporulation</h2>
-      <p class="vide" id="sporulationTexte"></p>
-      <button class="achat" id="sporuler" disabled><span class="nom" id="sporulerNom">Sporuler</span><span class="prix" id="sporulerGain"></span><span class="desc" id="sporulerDesc"></span></button>
-    </div>
-    <div class="pied">
-      <span id="etatSauvegarde">Partie sauvegardée dans ce navigateur.</span>
-      <button id="reset">Recommencer</button>
-    </div>
-  </section>
-</main>
+  <nav class="onglets" role="tablist" aria-label="Menus">
+    <button role="tab" id="tab-colonies" data-onglet="colonies" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 7 0 0 1 16 0z"/><path d="M10 12v7h4v-7"/></svg><span class="libelle">Colonies</span></button>
+    <button role="tab" id="tab-ameliorations" data-onglet="ameliorations" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span class="libelle">Améliorer</span><span class="point" id="pointAmeliorations" hidden></span></button>
+    <button role="tab" id="tab-mutations" data-onglet="mutations" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3c0 6 8 6 8 12s-8 6-8 6M16 3c0 6-8 6-8 12"/><path d="M9 7h6M9 17h6"/></svg><span class="libelle">Mutations</span><span class="point" id="pointMutations" hidden></span></button>
+    <button role="tab" id="tab-evolution" data-onglet="evolution" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 3 7-9"/><path d="M15 6h5v5"/></svg><span class="libelle">Évolution</span></button>
+    <button role="tab" id="tab-options" data-onglet="options" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg><span class="libelle">Options</span></button>
+  </nav>
+
+  <main class="panneau">
+    <section class="vue" id="vue-colonies" role="tabpanel" aria-labelledby="tab-colonies">
+      <div class="entete-vue">
+        <h2>Colonies</h2>
+        <div class="quantite" role="group" aria-label="Quantité à acheter">
+          <button data-achat="1">×1</button><button data-achat="10">×10</button><button data-achat="100">×100</button><button data-achat="max">Max</button>
+        </div>
+      </div>
+      <div class="liste" id="batiments"></div>
+    </section>
+
+    <section class="vue" id="vue-ameliorations" role="tabpanel" aria-labelledby="tab-ameliorations" hidden>
+      <div class="entete-vue"><h2>Améliorations</h2></div>
+      <p class="aide">Elles durent jusqu'à la prochaine Sporulation.</p>
+      <div class="tuiles" id="ameliorations"></div>
+    </section>
+
+    <section class="vue" id="vue-mutations" role="tabpanel" aria-labelledby="tab-mutations" hidden>
+      <div class="carte-prestige" id="carteSporulation">
+        <div>
+          <h3>Sporulation</h3>
+          <p id="sporulationTexte"></p>
+        </div>
+        <button class="bouton-prestige" id="sporuler" disabled><span id="sporulerNom">Sporuler</span><small id="sporulerGain"></small></button>
+      </div>
+      <div class="carte-prestige primordial" id="carteFructification" hidden>
+        <div>
+          <h3>Grande Fructification</h3>
+          <p id="fructificationTexte"></p>
+        </div>
+        <button class="bouton-prestige" id="fructifier" disabled><span id="fructifierNom">Fructifier</span><small id="fructifierGain"></small></button>
+      </div>
+      <div class="entete-vue"><h2>Arbre des mutations</h2><span class="solde">Solde : <b id="soldeAncestrales">0</b> ancestrales</span></div>
+      <div class="arbre" id="arbre"></div>
+    </section>
+
+    <section class="vue" id="vue-evolution" role="tabpanel" aria-labelledby="tab-evolution" hidden>
+      <div class="entete-vue"><h2>Ères</h2></div>
+      <ol class="eres" id="eres"></ol>
+      <div class="entete-vue"><h2>Lignées</h2></div>
+      <p class="aide">Une nouvelle lignée de champignons apparaît après un certain nombre de Sporulations.</p>
+      <ul class="lignees" id="lignees"></ul>
+      <div class="entete-vue"><h2>Statistiques</h2></div>
+      <dl class="stats" id="stats"></dl>
+    </section>
+
+    <section class="vue" id="vue-options" role="tabpanel" aria-labelledby="tab-options" hidden>
+      <div class="entete-vue"><h2>Son</h2></div>
+      <label class="option"><span>Effets sonores</span><input type="checkbox" id="optSon"></label>
+      <label class="option"><span>Ambiance de forêt</span><input type="checkbox" id="optMusique"></label>
+      <label class="option"><span>Volume</span><input type="range" id="optVolume" min="0" max="1" step="0.05"></label>
+      <div class="entete-vue"><h2>Partie</h2></div>
+      <p class="aide" id="etatSauvegarde">Partie sauvegardée automatiquement dans ce navigateur.</p>
+      <button class="bouton-danger" id="reset">Effacer la partie</button>
+    </section>
+  </main>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<div class="fond-modale" id="modaleHorsLigne" hidden>
+  <div class="modale" role="dialog" aria-modal="true" aria-labelledby="titreHorsLigne">
+    <h2 id="titreHorsLigne">Pendant ton absence</h2>
+    <p id="texteHorsLigne"></p>
+    <div class="gain-hors-ligne" id="gainHorsLigne"></div>
+    <button class="bouton-prestige" id="fermerHorsLigne">Récolter</button>
+  </div>
+</div>
 
 <script type="module" src="/src/main.js"></script>

@@ -1,85 +1,98 @@
-// Tout ce qui touche à la page : listes, boutons, annonces, luciole.
-// Les règles du jeu sont dans moteur.js ; ici on ne fait qu'afficher et réagir aux clics.
-import { ERES, BATIMENTS, AMELIORATIONS, SPORULATION, BONUS_PALIER, PALIERS_BONUS, LUCIOLE } from "./donnees.js";
-import {
-  nouvelEtat, nombre, aAchete, ereActuelle, effets, prixDe, prochainPalier, prodUnitaire,
-  parSeconde, parClic, ancestralesAGagner, gagner, acheterBatiment, acheterAmelioration, sporuler,
-} from "./moteur.js";
+// Tout ce qui touche à la page : onglets, cartes, boutons, toasts, luciole, sons.
+// Les règles du jeu sont dans moteur.js ; ici on affiche et on réagit aux clics.
 import Decimal from "break_eternity.js";
+import {
+  ERES, BATIMENTS, AMELIORATIONS, MUTATIONS, BRANCHES, LIGNEES, SPORULATION, FRUCTIFICATION, PALIERS_BONUS,
+} from "./donnees.js";
+import {
+  nouvelEtat, nombre, aAchete, aMute, ereActuelle, effets, colonieVisible, ligneeDebloquee,
+  prixDe, coutMultiple, maxAchetable, prochainPalier, prodUnitaire, parSecondeTotale, parClic,
+  cliquer, acheterBatiment, acheterAmelioration, ancestralesAGagner, sporuler,
+  mutationDisponible, acheterMutation, fructificationPossible, primordialesAGagner, fructifier,
+  delaiLuciole, attraperLuciole, gainHorsLigne, gagner,
+} from "./moteur.js";
 import { joli, fmt } from "./format.js";
 import { sauver } from "./sauvegarde.js";
 import { dessinerScene } from "./scene.js";
+import { icone } from "./icones.js";
+import { sons, reveiller, appliquerReglages } from "./sons.js";
+import { initParticules, emettre } from "./particules.js";
 
-// L'état de la partie en cours. On passe par cet objet pour pouvoir le remplacer
-// (Sporulation, recommencer) sans casser les références.
+// L'état de la partie en cours, remplaçable (Sporulation, recommencer…).
 export const jeu = { etat: nouvelEtat() };
 const $ = id => document.getElementById(id);
+let onglet = "colonies";
 
-// ---- Annonces ------------------------------------------------------------
-let minuterieAnnonce;
-export function annoncer(texte) {
-  $("annonce").textContent = texte;
-  clearTimeout(minuterieAnnonce);
-  minuterieAnnonce = setTimeout(() => $("annonce").textContent = "", 4000);
+// ---- Toasts ----------------------------------------------------------------
+export function annoncer(texte, ton = "") {
+  const t = document.createElement("div");
+  t.className = "toast " + ton; t.textContent = texte;
+  $("toasts").prepend(t);
+  while ($("toasts").children.length > 3) $("toasts").lastChild.remove();
+  setTimeout(() => t.remove(), 3500);
 }
 
-// ---- Actions du joueur ---------------------------------------------------
-function cliquer(ev) {
-  const n = parClic(jeu.etat);
-  gagner(jeu.etat, n);
-  const cible = $("cible");
-  const r = cible.getBoundingClientRect();
-  const x = ev.clientX ? ev.clientX - r.left : r.width / 2;
-  const y = ev.clientY ? ev.clientY - r.top : r.height / 3;
-  const f = document.createElement("span");
-  f.className = "flottant";
-  f.textContent = "+" + joli(n);
-  f.style.left = (x - 12) + "px";
-  f.style.top = (y - 20) + "px";
-  cible.appendChild(f);
-  setTimeout(() => f.remove(), 900);
+// ---- Onglets -----------------------------------------------------------------
+function choisirOnglet(nom) {
+  onglet = nom;
+  for (const b of document.querySelectorAll(".onglets button")) b.setAttribute("aria-selected", String(b.dataset.onglet === nom));
+  for (const v of document.querySelectorAll(".vue")) v.hidden = v.id !== "vue-" + nom;
+  signature = "";
   rendre();
 }
 
-function surAchatBatiment(b) {
-  if (!acheterBatiment(jeu.etat, b)) return;
-  const n = nombre(jeu.etat, b.id);
-  if (PALIERS_BONUS.includes(n)) annoncer(`Palier ${n} : ${b.nom} produit ×${BONUS_PALIER} !`);
-  rendre(true);
+// ---- Clic sur la scène ------------------------------------------------------------
+function surClic(ev) {
+  const { gain, critique } = cliquer(jeu.etat);
+  sons.clic(critique);
+  const cible = $("cible"), r = cible.getBoundingClientRect();
+  const x = ev.clientX ? ev.clientX - r.left : r.width / 2;
+  const y = ev.clientY ? ev.clientY - r.top : r.height / 3;
+  const f = document.createElement("span");
+  f.className = "flottant" + (critique ? " critique" : "");
+  f.textContent = (critique ? "Critique ! +" : "+") + joli(gain);
+  f.style.left = (x - 16) + "px"; f.style.top = (y - 24) + "px";
+  $("zone").appendChild(f);
+  setTimeout(() => f.remove(), 900);
+  emettre(x, y, critique ? { nombre: 26, vitesse: 1.6 } : { nombre: 7 });
+  rendre();
 }
 
-function surAchatAmelioration(a) {
-  if (acheterAmelioration(jeu.etat, a)) rendre(true);
+// ---- Colonies ----------------------------------------------------------------------
+function quantiteVoulue(b, e) {
+  const mode = jeu.etat.reglages.achat;
+  return mode === "max" ? Math.max(1, maxAchetable(jeu.etat, b, e)) : Number(mode);
+}
+function surAchatColonie(b) {
+  const e = effets(jeu.etat), k = quantiteVoulue(b, e), avant = nombre(jeu.etat, b.id);
+  if (!acheterBatiment(jeu.etat, b, k)) { sons.refus(); return; }
+  const apres = nombre(jeu.etat, b.id);
+  const franchi = PALIERS_BONUS.filter(s => s > avant && s <= apres).pop();
+  if (franchi) { sons.palier(); annoncer(`Palier ${franchi} : ${b.nom} produit ×${e.bonusPalier} !`); }
+  else sons.achat();
+  rendre();
 }
 
-// ---- Listes --------------------------------------------------------------
-function texteProchainPalier(b) {
-  const p = prochainPalier(jeu.etat, b.id);
-  return p ? `Prochain palier au niveau ${p} : production ×${BONUS_PALIER}.` : "Tous les paliers sont atteints.";
-}
-
-let ereAffichee = -1;
-function construireListes() {
-  const etat = jeu.etat;
-  const ere = ereActuelle(etat);
-  ereAffichee = ere;
-  $("frise").innerHTML = ERES.map((e, i) =>
-    `<li class="${i < ere ? "faite" : i === ere ? "actuelle" : ""}" title="${e.desc}">${i <= ere ? e.nom : "???"}</li>`).join("");
-
-  const zoneB = $("batiments");
-  zoneB.innerHTML = "";
-  ERES.forEach((e, i) => {
+function construireColonies() {
+  const etat = jeu.etat, ere = ereActuelle(etat), e = effets(etat);
+  const zone = $("batiments");
+  zone.innerHTML = "";
+  ERES.forEach((er, i) => {
     if (i > ere) return;
-    const titre = document.createElement("p");
-    titre.className = "titreEre"; titre.textContent = `Ère ${i + 1} · ${e.nom}`;
-    zoneB.appendChild(titre);
-    for (const b of BATIMENTS.filter(b => b.ere === i)) {
+    const t = document.createElement("p");
+    t.className = "titre-ere"; t.textContent = `Ère ${i + 1} · ${er.nom}`;
+    zone.appendChild(t);
+    for (const b of BATIMENTS.filter(b => b.ere === i && colonieVisible(etat, b))) {
       const btn = document.createElement("button");
-      btn.className = "achat"; btn.id = "b-" + b.id;
-      btn.innerHTML = `<span class="nom">${b.nom}</span><span class="prix"></span>
-        <span class="desc">${b.desc} +${joli(prodUnitaire(etat, b))}/s chacune. ${texteProchainPalier(b)}</span><span class="nb"></span>`;
-      btn.addEventListener("click", () => surAchatBatiment(b));
-      zoneB.appendChild(btn);
+      btn.className = "colonie"; btn.id = "b-" + b.id;
+      btn.innerHTML = `${icone(b.id, er.teinte)}
+        <span class="nom">${b.nom}</span>
+        <span class="droite"><span class="nb"></span><span class="prix"></span></span>
+        <span class="prod"></span>
+        <span class="desc">${b.desc}</span>
+        <span class="palier"><span class="palier-texte"></span><span class="jauge"><span></span></span></span>`;
+      btn.addEventListener("click", () => surAchatColonie(b));
+      zone.appendChild(btn);
     }
   });
   const suivante = ERES[ere + 1];
@@ -87,150 +100,265 @@ function construireListes() {
     const v = document.createElement("div");
     v.className = "verrou";
     v.innerHTML = `<span>Prochaine ère : <b>${suivante.nom}</b>. ${suivante.desc}</span>
-      <span id="verrouTexte"></span><div class="jauge"><span id="verrouJauge"></span></div>`;
-    zoneB.appendChild(v);
-  }
-
-  const zoneA = $("ameliorations");
-  zoneA.innerHTML = "";
-  const restantes = AMELIORATIONS.filter(a => !aAchete(etat, a.id) && a.ere <= ere)
-    .sort((x, y) => x.prix - y.prix);
-  if (!restantes.length) zoneA.innerHTML = '<p class="vide">Aucune amélioration disponible pour l\'instant. Passe à l\'ère suivante pour en débloquer.</p>';
-  for (const a of restantes) {
-    const btn = document.createElement("button");
-    btn.className = "achat"; btn.id = "a-" + a.id;
-    btn.innerHTML = `<span class="nom">${a.nom}</span><span class="prix">${joli(a.prix)}</span><span class="desc">${a.desc}</span>`;
-    btn.addEventListener("click", () => surAchatAmelioration(a));
-    zoneA.appendChild(btn);
+      <span id="verrouTexte"></span><span class="jauge"><span id="verrouJauge"></span></span>`;
+    zone.appendChild(v);
   }
 }
-
-// ---- Rendu à chaque tick -------------------------------------------------
-export function rendre(reconstruire = false) {
+function majColonies(e) {
   const etat = jeu.etat;
-  const ere = ereActuelle(etat);
-  if (ere > ereAffichee && ereAffichee >= 0 && !reconstruire) {
-    annoncer(`Nouvelle ère : ${ERES[ere].nom} ! De nouvelles colonies sont disponibles.`);
-  }
-  if (reconstruire || ere !== ereAffichee) { construireListes(); dessinerScene(etat); }
-  $("compteur").textContent = joli(etat.spores);
-  $("parSeconde").textContent = joli(parSeconde(etat));
-  $("parClic").textContent = joli(parClic(etat));
-  const suivante = ERES[ere + 1];
-  if (suivante) {
-    $("verrouTexte").textContent =
-      `Débloquée à ${joli(suivante.seuil)} spores récoltées (${joli(etat.total)} pour l'instant).`;
-    $("verrouJauge").style.width = Math.min(100, etat.total.div(suivante.seuil).toNumber() * 100) + "%";
-  }
-  rendreSporulation();
   for (const b of BATIMENTS) {
     const btn = $("b-" + b.id);
     if (!btn) continue;
-    const p = prixDe(etat, b);
-    btn.querySelector(".prix").textContent = joli(p);
-    btn.querySelector(".nb").textContent = nombre(etat, b.id);
-    btn.disabled = etat.spores.lt(p);
+    const n = nombre(etat, b.id), k = quantiteVoulue(b, e), cout = coutMultiple(etat, b, k, e);
+    btn.querySelector(".nb").textContent = n;
+    btn.querySelector(".prix").textContent = (k > 1 ? `×${k} · ` : "") + joli(cout);
+    btn.querySelector(".prod").textContent = `+${joli(prodUnitaire(etat, b, e))}/s chacune`;
+    btn.disabled = etat.spores.lt(cout);
+    const p = prochainPalier(etat, b.id);
+    const avant = [0, ...PALIERS_BONUS].filter(s => s <= n).pop();
+    btn.querySelector(".palier-texte").textContent = p ? `Palier ${p} : ×${e.bonusPalier}` : "Paliers terminés";
+    btn.querySelector(".palier .jauge span").style.width = p ? ((n - avant) / (p - avant) * 100) + "%" : "100%";
   }
-  for (const a of AMELIORATIONS) {
-    const btn = $("a-" + a.id);
-    if (btn) btn.disabled = etat.spores.lt(a.prix);
+  const suivante = ERES[ereActuelle(etat) + 1];
+  if (suivante && $("verrouTexte")) {
+    $("verrouTexte").textContent = `Se débloque à ${joli(suivante.seuil)} spores récoltées (${joli(etat.total)} pour l'instant).`;
+    $("verrouJauge").style.width = Math.min(100, etat.total.div(suivante.seuil).toNumber() * 100) + "%";
   }
+}
+
+// ---- Améliorations -------------------------------------------------------------------
+const ameliorationsVisibles = etat => AMELIORATIONS
+  .filter(a => !aAchete(etat, a.id) && a.ere <= ereActuelle(etat)).sort((x, y) => x.prix - y.prix);
+function construireAmeliorations() {
+  const zone = $("ameliorations"), liste = ameliorationsVisibles(jeu.etat);
+  zone.innerHTML = liste.length ? "" : '<p class="aide">Rien de nouveau pour l\'instant. La prochaine ère en débloquera d\'autres.</p>';
+  for (const a of liste) {
+    const btn = document.createElement("button");
+    btn.className = "tuile"; btn.id = "a-" + a.id;
+    btn.innerHTML = `<span class="nom">${a.nom}</span><span class="desc">${a.desc}</span><span class="prix">${joli(a.prix)}</span>`;
+    btn.addEventListener("click", () => {
+      if (acheterAmelioration(jeu.etat, a)) { sons.amelioration(); annoncer(`${a.nom} : ${a.desc}`); rendre(); }
+      else sons.refus();
+    });
+    zone.appendChild(btn);
+  }
+}
+
+// ---- Mutations et prestiges ------------------------------------------------------------
+function construireArbre() {
+  const etat = jeu.etat, zone = $("arbre");
+  zone.innerHTML = "";
+  for (const br of BRANCHES) {
+    const col = document.createElement("div");
+    col.className = "branche";
+    col.innerHTML = `<h3>${br.nom}<small>${br.desc}</small></h3>`;
+    for (const m of MUTATIONS.filter(m => m.branche === br.id)) {
+      const btn = document.createElement("button");
+      const acquise = aMute(etat, m.id), dispo = mutationDisponible(etat, m);
+      btn.className = "mutation " + (acquise ? "acquise" : dispo ? (etat.ancestrales >= m.cout ? "dispo" : "") : "verrouillee");
+      btn.disabled = !dispo || etat.ancestrales < m.cout;
+      btn.innerHTML = `<span class="nom">${m.nom}</span><span class="desc">${m.desc}</span><span class="cout">${acquise ? "Acquise" : joli(m.cout) + " ancestrales"}</span>`;
+      btn.addEventListener("click", () => {
+        if (acheterMutation(jeu.etat, m)) { sons.mutation(); annoncer(`Mutation : ${m.nom}`, "rose"); signature = ""; rendre(); }
+      });
+      col.appendChild(btn);
+    }
+    zone.appendChild(col);
+  }
+}
+
+// Bouton en deux temps : premier clic arme, second clic confirme (confirm() est bloqué dans un artifact).
+function boutonDeuxTemps(bouton, action, texteArme) {
+  let arme = false, minuterie;
+  bouton.addEventListener("click", () => {
+    if (!arme) {
+      arme = true; bouton.classList.add("arme");
+      const nom = bouton.querySelector("span");
+      if (nom) { nom.dataset.normal = nom.textContent; nom.textContent = texteArme; }
+      minuterie = setTimeout(desarmer, 4000);
+      return;
+    }
+    desarmer(); action();
+  });
+  function desarmer() {
+    arme = false; clearTimeout(minuterie); bouton.classList.remove("arme");
+    const nom = bouton.querySelector("span");
+    if (nom?.dataset.normal) nom.textContent = nom.dataset.normal;
+  }
+}
+function majPrestiges() {
+  const etat = jeu.etat, gain = ancestralesAGagner(etat);
+  $("sporulationTexte").textContent = gain < 1
+    ? `Possible dès ${joli(SPORULATION.seuil)} spores récoltées. Tout repart de zéro, mais chaque spore ancestrale donne +${SPORULATION.bonusParAncestrale * 100} % de production pour toujours et se dépense en mutations.`
+    : `Tout repart de zéro sauf tes mutations. Bonus actuel des ancestrales : ×${fmt.format(1 + etat.ancestralesGagnees * SPORULATION.bonusParAncestrale)}.`;
+  $("sporuler").disabled = gain < 1;
+  $("sporulerGain").textContent = gain ? `+${joli(gain)} ancestrales` : "";
+  const fPossible = fructificationPossible(etat);
+  $("carteFructification").hidden = !(fPossible || etat.fructifications > 0 || etat.recordSporulations >= FRUCTIFICATION.sporulationsMin / 2);
+  const fg = primordialesAGagner(etat);
+  $("fructificationTexte").textContent = fPossible
+    ? `Remet aussi à zéro les ancestrales et les mutations. Les lignées restent. Chaque spore primordiale : +${FRUCTIFICATION.bonusParPrimordiale * 100} % de production pour toujours.`
+    : `Demande ${FRUCTIFICATION.sporulationsMin} Sporulations depuis la dernière Fructification (${etat.sporulations} pour l'instant) et l'ère ${ERES[FRUCTIFICATION.ereMin].nom}.`;
+  $("fructifier").disabled = fg < 1;
+  $("fructifierGain").textContent = fg ? `+${joli(fg)} primordiales` : "";
+  $("soldeAncestrales").textContent = joli(etat.ancestrales);
+}
+
+// ---- Évolution -------------------------------------------------------------------------
+function construireEvolution() {
+  const etat = jeu.etat, ere = ereActuelle(etat);
+  $("eres").innerHTML = ERES.map((e, i) => `<li class="${i > ere ? "verrouillee" : ""}" style="--puce:${e.teinte}">
+    <span>${i <= ere ? e.nom : "???"}<small>${i <= ere ? e.desc : "À découvrir"}</small></span>
+    <span class="etat-ligne">${i < ere ? "Traversée" : i === ere ? "En cours" : joli(e.seuil)}</span></li>`).join("");
+  $("lignees").innerHTML = LIGNEES.map(l => {
+    const ok = ligneeDebloquee(etat, l);
+    return `<li class="${ok ? "" : "verrouillee"}" style="--puce:${ok ? "var(--rose)" : "var(--ombre)"}">
+      <span>${ok ? l.nom : "Lignée inconnue"}<small>${ok ? `${l.colonie.nom} · ${l.effetDesc}` : "Un champignon encore endormi"}</small></span>
+      <span class="etat-ligne">${ok ? "Débloquée" : `${l.sporulations} Sporulation${l.sporulations > 1 ? "s" : ""}`}</span></li>`;
+  }).join("");
+}
+function majStats() {
+  const etat = jeu.etat, s = etat.stats;
+  const lignes = [
+    ["Spores récoltées au total", joli(etat.totalHistorique)],
+    ["Clics", fmt.format(s.clics)], ["Clics critiques", fmt.format(s.critiques)], ["Lucioles attrapées", fmt.format(s.lucioles)],
+    ["Sporulations (record)", fmt.format(etat.recordSporulations)], ["Grandes Fructifications", fmt.format(etat.fructifications)],
+  ];
+  $("stats").innerHTML = lignes.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("");
+}
+
+// ---- Rendu -------------------------------------------------------------------------------
+// La « signature » résume ce qui change la structure des listes : si elle change, on reconstruit.
+let signature = "", ereAffichee = -1;
+export function rendre() {
+  const etat = jeu.etat, e = effets(etat), ere = ereActuelle(etat);
+  const sig = [onglet, ere, BATIMENTS.filter(b => colonieVisible(etat, b)).length, etat.achetees.length,
+    etat.mutations.length, etat.sporulations, etat.fructifications, Math.floor(etat.ancestrales)].join("|");
+  if (sig !== signature) {
+    if (ere > ereAffichee && ereAffichee >= 0) { sons.nouvelleEre(); annoncer(`Nouvelle ère : ${ERES[ere].nom} !`); }
+    ereAffichee = ere; signature = sig;
+    if (onglet === "colonies") construireColonies();
+    if (onglet === "ameliorations") construireAmeliorations();
+    if (onglet === "mutations") construireArbre();
+    if (onglet === "evolution") construireEvolution();
+    dessinerScene(etat);
+    $("ereCourante").textContent = ERES[ere].nom;
+    $("ereCourante").style.background = ERES[ere].teinte;
+  }
+  $("compteur").textContent = joli(etat.spores);
+  $("parSeconde").textContent = joli(parSecondeTotale(etat, e));
+  $("parClic").textContent = joli(parClic(etat, e));
+  $("pastilleAncestrales").hidden = !etat.ancestralesGagnees;
+  $("nbAncestrales").textContent = joli(etat.ancestrales);
+  $("pastillePrimordiales").hidden = !etat.primordiales;
+  $("nbPrimordiales").textContent = joli(etat.primordiales);
+  $("frenesie").hidden = !(etat.frenesie > 0);
+  $("zone").classList.toggle("en-frenesie", etat.frenesie > 0);
+  $("frenesieReste").textContent = Math.ceil(etat.frenesie);
+  $("pointAmeliorations").hidden = !ameliorationsVisibles(etat).some(a => etat.spores.gte(a.prix));
+  $("pointMutations").hidden = !(MUTATIONS.some(m => mutationDisponible(etat, m) && etat.ancestrales >= m.cout) || ancestralesAGagner(etat) >= Math.max(1, etat.ancestralesGagnees));
+  if (onglet === "colonies") majColonies(e);
+  if (onglet === "ameliorations") for (const a of AMELIORATIONS) { const b = $("a-" + a.id); if (b) b.disabled = etat.spores.lt(a.prix); }
+  if (onglet === "mutations") majPrestiges();
+  if (onglet === "evolution") majStats();
   document.title = joli(etat.spores) + " spores · Mycélium";
 }
 
-// ---- Sporulation ---------------------------------------------------------
-let sporulationArmee = false;
-function rendreSporulation() {
-  const etat = jeu.etat;
-  const gain = ancestralesAGagner(etat);
-  const bonus = Math.round(etat.ancestrales * SPORULATION.bonusParAncestrale * 100);
-  $("sporulationTexte").textContent = etat.ancestrales
-    ? `Tu as ${joli(etat.ancestrales)} spores ancestrales : +${fmt.format(bonus)} % de production et de clic, pour toujours.`
-    : `Recommence à zéro en échange de spores ancestrales. Chacune donne +${SPORULATION.bonusParAncestrale * 100} % de production et de clic, pour toujours.`;
-  $("sporuler").disabled = gain < 1;
-  if (!sporulationArmee) {
-    $("sporulerNom").textContent = "Sporuler";
-    $("sporulerDesc").textContent = gain < 1
-      ? `Possible à partir de ${joli(SPORULATION.seuil)} spores récoltées depuis le début de la partie.`
-      : "Spores, colonies, améliorations et ères repartent de zéro.";
-  }
-  $("sporulerGain").textContent = gain ? `+${joli(gain)} ancestrales` : "";
-}
-
-function surSporulation() {
-  const bouton = $("sporuler");
-  const gain = ancestralesAGagner(jeu.etat);
-  if (gain < 1) return;
-  if (!sporulationArmee) { // confirmation en deux clics (confirm() est bloqué dans un artifact)
-    sporulationArmee = true;
-    bouton.classList.add("danger");
-    $("sporulerNom").textContent = "Cliquer encore pour sporuler";
-    $("sporulerDesc").textContent = "Tout repart de zéro, sauf tes spores ancestrales.";
-    setTimeout(() => { sporulationArmee = false; bouton.classList.remove("danger"); rendreSporulation(); }, 4000);
-    return;
-  }
-  sporulationArmee = false; bouton.classList.remove("danger");
-  jeu.etat = sporuler(jeu.etat);
-  sauver(jeu.etat);
-  ereAffichee = -1;
-  rendre(true);
-  annoncer(`Sporulation ! +${joli(gain)} spores ancestrales.`);
-}
-
-// ---- Recommencer (en deux temps) -----------------------------------------
-let resetArme = false;
-function surRecommencer() {
-  const reset = $("reset");
-  if (!resetArme) {
-    resetArme = true; reset.textContent = "Cliquer encore pour tout effacer"; reset.classList.add("danger");
-    setTimeout(() => { resetArme = false; reset.textContent = "Recommencer"; reset.classList.remove("danger"); }, 3000);
-    return;
-  }
-  jeu.etat = nouvelEtat(); sauver(jeu.etat); resetArme = false;
-  reset.textContent = "Recommencer"; reset.classList.remove("danger");
-  rendre(true);
-}
-
-// ---- Luciole bonus -------------------------------------------------------
+// ---- Luciole -------------------------------------------------------------------------------
 function positionAuHasard(el) {
   el.style.left = (10 + Math.random() * 80) + "%";
   el.style.top = (12 + Math.random() * 60) + "%";
 }
-function programmerLuciole() {
-  const s = LUCIOLE.delaiMin + Math.random() * (LUCIOLE.delaiMax - LUCIOLE.delaiMin);
-  setTimeout(faireApparaitreLuciole, s * 1000);
+function programmerLuciole() { setTimeout(apparition, delaiLuciole(jeu.etat) * 1000); }
+function apparition() {
+  const e = effets(jeu.etat);
+  const nb = Math.random() < e.essaim ? 5 : 1;
+  for (let i = 0; i < nb; i++) faireApparaitreLuciole(e.lucioleDuree);
+  sons.luciole();
+  programmerLuciole();
 }
-export function faireApparaitreLuciole() {
+export function faireApparaitreLuciole(duree = effets(jeu.etat).lucioleDuree) {
   const el = document.createElement("button");
   el.className = "luciole";
   el.setAttribute("aria-label", "Attraper la luciole (bonus)");
   positionAuHasard(el);
   $("zone").appendChild(el);
   const vol = setInterval(() => positionAuHasard(el), 2500);
-  const fin = setTimeout(() => partir(false), LUCIOLE.duree * 1000);
-  function partir(attrapee) {
-    clearInterval(vol); clearTimeout(fin);
-    el.classList.add("part");
-    setTimeout(() => el.remove(), 600);
-    if (!attrapee) annoncer("La luciole s'est envolée…");
-    programmerLuciole();
-  }
+  const fin = setTimeout(partir, duree * 1000);
+  function partir() { clearInterval(vol); clearTimeout(fin); el.classList.add("part"); setTimeout(() => el.remove(), 600); }
   el.addEventListener("click", ev => {
     ev.stopPropagation();
-    const etat = jeu.etat;
-    const secondes = effets(etat).lucioleSec || LUCIOLE.secondesDeProduction;
-    const gain = Decimal.max(parSeconde(etat).mul(secondes), parClic(etat).mul(LUCIOLE.minimumEnClics));
-    gagner(etat, gain);
-    annoncer(`Luciole attrapée : +${joli(gain)} spores !`);
-    partir(true);
-    rendre();
+    const r = attraperLuciole(jeu.etat);
+    const z = $("zone").getBoundingClientRect(), b = el.getBoundingClientRect();
+    emettre(b.left - z.left + b.width / 2, b.top - z.top + b.height / 2, { nombre: 30, vitesse: 1.8 });
+    if (r.frenesie) { sons.frenesie(); annoncer("Luciole dorée : frénésie ! Production ×7"); }
+    else { sons.attraper(); annoncer(`Luciole attrapée : +${joli(r.gain)} spores`); }
+    partir(); rendre();
   });
 }
 
-// ---- Branchement des boutons ---------------------------------------------
+// ---- Hors-ligne --------------------------------------------------------------------------------
+export function accueillirRetour(secondesAbsent) {
+  const { secondes, gain } = gainHorsLigne(jeu.etat, secondesAbsent);
+  if (secondes < 60 || gain.lte(0)) return;
+  gagner(jeu.etat, gain);
+  const h = Math.floor(secondes / 3600), m = Math.floor(secondes % 3600 / 60);
+  const plafond = effets(jeu.etat).horsLigneMaxH;
+  $("texteHorsLigne").textContent = `Ton mycélium a poussé pendant ${h ? h + " h " : ""}${m} min` +
+    (secondesAbsent > secondes ? ` (maximum ${plafond} h).` : ".");
+  $("gainHorsLigne").textContent = "+" + joli(gain);
+  $("modaleHorsLigne").hidden = false;
+  $("fermerHorsLigne").focus();
+}
+
+// ---- Branchement ---------------------------------------------------------------------------------
 export function brancherInterface() {
-  $("cible").addEventListener("click", cliquer);
-  $("sporuler").addEventListener("click", surSporulation);
-  $("reset").addEventListener("click", surRecommencer);
+  const etat = () => jeu.etat;
+  initParticules($("particules"));
+  appliquerReglages(etat().reglages);
+  document.addEventListener("pointerdown", reveiller, { capture: true });
+  document.addEventListener("keydown", reveiller, { capture: true });
+  $("cible").addEventListener("click", surClic);
+  for (const b of document.querySelectorAll(".onglets button")) b.addEventListener("click", () => choisirOnglet(b.dataset.onglet));
+  const boutonsQuantite = document.querySelectorAll(".quantite button");
+  const majQuantite = () => boutonsQuantite.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.achat === String(etat().reglages.achat))));
+  boutonsQuantite.forEach(b => b.addEventListener("click", () => {
+    etat().reglages.achat = b.dataset.achat === "max" ? "max" : Number(b.dataset.achat);
+    majQuantite(); rendre();
+  }));
+  majQuantite();
+
+  boutonDeuxTemps($("sporuler"), () => {
+    const gain = ancestralesAGagner(jeu.etat), suivant = sporuler(jeu.etat);
+    if (!suivant) return;
+    const nouvellesLignees = LIGNEES.filter(l => l.sporulations === suivant.recordSporulations && suivant.recordSporulations > jeu.etat.recordSporulations);
+    jeu.etat = suivant; sauver(jeu.etat); sons.sporulation(); signature = "";
+    annoncer(`Sporulation ! +${joli(gain)} spores ancestrales`, "rose");
+    for (const l of nouvellesLignees) annoncer(`Nouvelle lignée : ${l.nom} (${l.colonie.nom})`, "rose");
+    rendre();
+  }, "Confirmer ?");
+  boutonDeuxTemps($("fructifier"), () => {
+    const gain = primordialesAGagner(jeu.etat), suivant = fructifier(jeu.etat);
+    if (!suivant) return;
+    jeu.etat = suivant; sauver(jeu.etat); sons.sporulation(); signature = "";
+    annoncer(`Grande Fructification ! +${joli(gain)} spores primordiales`, "lilas");
+    rendre();
+  }, "Confirmer ?");
+  boutonDeuxTemps($("reset"), () => {
+    const reglages = jeu.etat.reglages;
+    jeu.etat = nouvelEtat(); jeu.etat.reglages = reglages; sauver(jeu.etat); signature = ""; ereAffichee = -1;
+    annoncer("Partie effacée"); rendre();
+  }, "Cliquer encore pour tout effacer");
+  $("reset").innerHTML = "<span>Effacer la partie</span>";
+
+  const r = etat().reglages;
+  $("optSon").checked = r.son; $("optMusique").checked = r.musique; $("optVolume").value = r.volume;
+  const majSon = () => {
+    Object.assign(etat().reglages, { son: $("optSon").checked, musique: $("optMusique").checked, volume: Number($("optVolume").value) });
+    reveiller(); appliquerReglages(etat().reglages);
+  };
+  for (const id of ["optSon", "optMusique", "optVolume"]) $(id).addEventListener("input", majSon);
+  $("fermerHorsLigne").addEventListener("click", () => { $("modaleHorsLigne").hidden = true; sons.attraper(); });
+
   programmerLuciole();
 }
