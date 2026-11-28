@@ -6,13 +6,18 @@ Projet d'apprentissage de Claude Code : on avance par petites étapes.
 
 ## Structure
 - Projet Vite, JavaScript « vanilla » en modules, sans framework.
-- `index.html` : la page (balises seulement). `src/style.css` : les styles.
-- `src/donnees.js` : ères, colonies, améliorations et réglages. Pour ajouter du contenu,
+- `index.html` : la page (balises seulement). `src/style.css` : les styles (un seul thème « sous-bois de nuit »,
+  pensé téléphone d'abord : onglets en bas ; sur grand écran, scène à gauche et onglets à droite).
+- `src/donnees.js` : ères, colonies, lignées, améliorations, mutations et réglages. Pour ajouter du contenu,
   on ajoute une entrée dans ces tableaux, pas de nouvelle logique.
 - `src/moteur.js` : les règles du jeu, en fonctions pures qui reçoivent `etat`. Pas de DOM ici.
 - `src/format.js` : affichage des nombres. `src/sauvegarde.js` : localStorage.
-- `src/scene.js` : le dessin SVG. `src/interface.js` : listes, boutons, luciole. `src/main.js` : démarrage.
+- `src/scene.js` : le dessin SVG. `src/interface.js` : onglets, cartes, toasts, luciole.
+- `src/icones.js` : pastilles des colonies. `src/sons.js` : sons synthétisés (Web Audio, aucun fichier).
+  `src/particules.js` : spores lumineuses au clic (canvas). `src/main.js` : démarrage.
 - `tests/` : tests Vitest du moteur. `outils/verifier-page.mjs` : vérification dans un navigateur.
+- `outils/simulateur.mjs` : un joueur automatique (1 h par jour + hors-ligne) pour vérifier l'équilibrage :
+  `node outils/simulateur.mjs 30` affiche le jour de chaque étape. À relancer après tout changement de chiffres.
 - Plan de conception : https://claude.ai/artifact/FHrFrP77DwdYpKR1UtMG7f (feuille de route, décisions).
 
 ## Commandes
@@ -36,36 +41,39 @@ Projet d'apprentissage de Claude Code : on avance par petites étapes.
 
 ## Scène qui évolue
 - `dessinerScene()` redessine l'image cliquable (SVG) après chaque achat, pas à chaque tick.
-- Une fonction `couche…()` par colonie. Jusqu'au niveau 500 : plus d'éléments (`MOTIFS`),
-  plus grands (`croissance`), et une couleur par palier (`PALIERS` + `COULEURS`).
-- Chaque amélioration a aussi son effet visuel (chapeau, lamelles, pluie, symbiose, brume).
-- Nouvelle colonie = ajouter son entrée dans `COULEURS`, `MOTIFS` et une fonction `couche…()`.
+- Une fonction `couche…()` par colonie (y compris celles des lignées). Jusqu'au niveau 500 : plus d'éléments
+  (`MOTIFS`), plus grands (`croissance`), et une couleur par palier (`PALIERS` + `COULEURS`).
+- Nouvelle colonie = ajouter son entrée dans `COULEURS`, `MOTIFS`, une fonction `couche…()` appelée dans
+  `dessinerScene()`, et une icône dans `icones.js`.
 
-## Luciole bonus
-- Réglages dans l'objet `LUCIOLE` : délai d'apparition (30–90 s), durée (10 s), bonus (20 secondes
-  de production, minimum 20 clics). On ajuste l'équilibrage ici, sans toucher à la logique.
+## Luciole et frénésie
+- `LUCIOLE` : délai d'apparition, durée, gain (secondes de production, minimum en clics).
+- `FRENESIE` : une luciole sur ~12 déclenche ×7 production et clic pendant 30 s.
 
 ## Ères (progression longue)
 - `ERES` : 6 ères (Sol humide → Cosmos). Une ère se débloque quand `etat.total`
   (spores récoltées depuis la dernière Sporulation) atteint son `seuil`.
 - Chaque colonie et amélioration a un champ `ere` : elle n'apparaît qu'une fois l'ère débloquée.
-- Le décor de la scène change avec l'ère (`coucheCiel`).
-- Nouvelle colonie : ~11× le prix et ~6× la production de la précédente.
+- Prix et production des colonies viennent de `PROGRESSION` (via leur `rang`), la hausse de prix
+  par achat de `CROISSANCE_ERE` (plus forte dans les ères tardives).
 
-## Sporulation (prestige)
-- Réglages dans `SPORULATION`. Possible dès 1 Md de spores récoltées.
-- Gain : `floor(sqrt(total / 1e8))` spores ancestrales, +5 % de production et de clic chacune.
-- Tout repart de zéro sauf `etat.ancestrales` (et le compteur `etat.sporulations`).
+## Prestiges
+- Sporulation (`SPORULATION`) : dès 1 Md récoltées, gain `floor((total / 1e9)^(1/3))` spores ancestrales.
+  Chaque ancestrale **gagnée** donne +1 % de production (même dépensée) ; elles se dépensent en mutations.
+- Mutations (`MUTATIONS`, 3 branches de 8) : gardées pour toujours, chacune demande la précédente de sa branche.
+- Lignées (`LIGNEES`) : après N sporulations, une nouvelle colonie apparaît juste après une colonie existante.
+- Grande Fructification (`FRUCTIFICATION`) : après 50 sporulations en Cosmos ; remet aussi à zéro
+  ancestrales et mutations, donne des spores primordiales (+25 % de tout chacune).
+- Hors-ligne (`HORS_LIGNE`) : 50 % de la production, 8 h max (les mutations améliorent les deux).
 
 ## Paliers
-- À 25, 100, 200, 350 et 500 exemplaires (`PALIERS_BONUS`), la production de chaque exemplaire
-  de cette colonie est multipliée par `BONUS_PALIER` (×4), définitivement.
+- À chaque niveau de `PALIERS_BONUS` (25, 50, 100, 150, 200, 300, 400, 500), la production de chaque
+  exemplaire de cette colonie est multipliée par `BONUS_PALIER` (×4), définitivement.
   Ex. : 25 mousses passent de 0,1 à 0,4/s chacune, soit 10/s au total.
-- Les mêmes niveaux changent aussi la couleur de la colonie dans la scène.
 
 ## Équilibrage
-- Le prix d'une colonie est multiplié par `CROISSANCE` (1,15) à chaque achat.
-- Une nouvelle colonie coûte environ 10× la précédente et produit environ 6× plus.
+- Objectif actuel (simulateur) : 1re Sporulation ~jour 3, Cosmos ~jour 11, 1re Fructification ~jour 25.
+- Sauvegarde actuelle : clé `mycelium-sauvegarde-v2` (les parties v1 ne sont pas reprises).
 
 ## Façon de travailler
 - Une demande = une fonctionnalité. Montrer le diff avant de committer.
