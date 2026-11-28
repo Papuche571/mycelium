@@ -12,5 +12,8 @@
     "vite": "8.4.0",
     "vite-plugin-singlefile": "2.3.4",
     "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "break_eternity.js": "^2.2.2"
   }
 }

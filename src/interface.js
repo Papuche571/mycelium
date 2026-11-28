@@ -5,6 +5,7 @@ import {
   nouvelEtat, nombre, aAchete, ereActuelle, effets, prixDe, prochainPalier, prodUnitaire,
   parSeconde, parClic, ancestralesAGagner, gagner, acheterBatiment, acheterAmelioration, sporuler,
 } from "./moteur.js";
+import Decimal from "break_eternity.js";
 import { joli, fmt } from "./format.js";
 import { sauver } from "./sauvegarde.js";
 import { dessinerScene } from "./scene.js";
@@ -119,7 +120,7 @@ export function rendre(reconstruire = false) {
   if (suivante) {
     $("verrouTexte").textContent =
       `Débloquée à ${joli(suivante.seuil)} spores récoltées (${joli(etat.total)} pour l'instant).`;
-    $("verrouJauge").style.width = Math.min(100, etat.total / suivante.seuil * 100) + "%";
+    $("verrouJauge").style.width = Math.min(100, etat.total.div(suivante.seuil).toNumber() * 100) + "%";
   }
   rendreSporulation();
   for (const b of BATIMENTS) {
@@ -128,11 +129,11 @@ export function rendre(reconstruire = false) {
     const p = prixDe(etat, b);
     btn.querySelector(".prix").textContent = joli(p);
     btn.querySelector(".nb").textContent = nombre(etat, b.id);
-    btn.disabled = etat.spores < p;
+    btn.disabled = etat.spores.lt(p);
   }
   for (const a of AMELIORATIONS) {
     const btn = $("a-" + a.id);
-    if (btn) btn.disabled = etat.spores < a.prix;
+    if (btn) btn.disabled = etat.spores.lt(a.prix);
   }
   document.title = joli(etat.spores) + " spores · Mycélium";
 }
@@ -218,7 +219,7 @@ export function faireApparaitreLuciole() {
     ev.stopPropagation();
     const etat = jeu.etat;
     const secondes = effets(etat).lucioleSec || LUCIOLE.secondesDeProduction;
-    const gain = Math.max(parSeconde(etat) * secondes, parClic(etat) * LUCIOLE.minimumEnClics);
+    const gain = Decimal.max(parSeconde(etat).mul(secondes), parClic(etat).mul(LUCIOLE.minimumEnClics));
     gagner(etat, gain);
     annoncer(`Luciole attrapée : +${joli(gain)} spores !`);
     partir(true);

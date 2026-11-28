@@ -18,11 +18,15 @@ Projet d'apprentissage de Claude Code : on avance par petites étapes.
 ## Commandes
 - `npm install` une fois, puis `npm run dev` pour jouer en local avec rechargement automatique.
 - `npm test` : lance les tests. À faire passer avant chaque commit.
-- `npm run build` : produit `dist/index.html`, un fichier unique qu'on peut ouvrir d'un double-clic.
+- `npm run build` : produit `dist/index.html`, un fichier unique qu'on peut ouvrir d'un double-clic
+  (copié en `jouer.html` à côté du projet sur l'ordinateur de Valentin).
 
 ## Règles de code
 - Noms de variables et textes du jeu en français.
 - Toute nouvelle règle de calcul va dans `moteur.js`, avec un test dans `tests/`.
+- Les quantités de spores (`spores`, `total`, prix, production) sont des `Decimal`
+  (break_eternity.js) : jamais `+`, `<`, `*` dessus, mais `.add()`, `.lt()`, `.mul()`.
+  Les nombres d'exemplaires et les multiplicateurs restent des nombres normaux.
 - Couleurs uniquement via les variables CSS de `:root` (thème clair et sombre).
 - Toute lecture/écriture de `localStorage` reste dans un `try/catch` (`sauvegarde.js`).
 - Si on change la forme de la sauvegarde, incrémenter la clé `CLE` (`-v2`, …).

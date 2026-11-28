@@ -14,7 +14,7 @@ function demarrer(donnees) {
   let avant = performance.now();
   setInterval(() => {
     const maintenant = performance.now();
-    gagner(jeu.etat, parSeconde(jeu.etat) * (maintenant - avant) / 1000);
+    gagner(jeu.etat, parSeconde(jeu.etat).mul((maintenant - avant) / 1000));
     avant = maintenant;
     rendre();
   }, 100);
