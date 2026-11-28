@@ -1,0 +1,139 @@
+/* Mise en page : une colonne « sous-bois » (le champignon à cliquer) à côté d'une colonne « carnet » (achats). Empilées sur téléphone. */
+:root {
+  --sol: #e9ece3;          /* fond : humus clair */
+  --carnet: #f6f7f2;       /* surfaces */
+  --encre: #1f2a22;        /* texte */
+  --mousse: #4d6a4f;       /* texte secondaire */
+  --chapeau: #8a3b62;      /* accent : chapeau prune */
+  --lamelle: #d9a441;      /* accent secondaire : lamelles ocre */
+  --trait: #cdd4c6;
+  --grise: #a7b0a3;
+  --ciel: #dde6da;         /* fond de la scène */
+  --terre: #b49c7f;        /* sol de la scène */
+  --f-titre: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-texte: "Instrument Sans", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --sol: #141b17; --carnet: #1c251f; --encre: #e6ece2; --mousse: #9fb59f;
+    --chapeau: #d77aa8; --lamelle: #e8b85a; --trait: #2e3a32; --grise: #55625a;
+    --ciel: #1a2620; --terre: #3b3026;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --sol: #141b17; --carnet: #1c251f; --encre: #e6ece2; --mousse: #9fb59f;
+  --chapeau: #d77aa8; --lamelle: #e8b85a; --trait: #2e3a32; --grise: #55625a;
+  --ciel: #1a2620; --terre: #3b3026;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--sol); color: var(--encre);
+  font-family: var(--f-texte); font-size: 15px; line-height: 1.5;
+  padding-block: 24px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.jeu {
+  max-width: 980px; margin: 0 auto;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 28px;
+}
+@media (max-width: 760px) { .jeu { grid-template-columns: minmax(0, 1fr); } }
+
+h1, h2 { font-family: var(--f-titre); margin: 0; text-wrap: balance; }
+h1 { font-size: 2.4rem; font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: 1.05rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mousse); }
+
+.sousbois { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+@media (min-width: 761px) { .sousbois { position: sticky; top: max(16px, env(safe-area-inset-top, 0px)); align-self: start; } }
+.compteur { font-family: var(--f-titre); font-size: 2.8rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.unite { color: var(--mousse); font-size: 0.95rem; }
+.taux { font-variant-numeric: tabular-nums; color: var(--mousse); }
+.taux b { color: var(--encre); }
+
+.cible {
+  position: relative; width: min(420px, 100%); aspect-ratio: 300 / 260; max-width: 100%;
+  border: 0; background: none; padding: 0; cursor: pointer; border-radius: 16px; overflow: hidden;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.cible svg { width: 100%; height: 100%; display: block; transition: transform .08s ease-out; }
+.cible:active #principal { transform: scale(0.95); }
+#principal { transform-origin: 150px 205px; transform-box: view-box; transition: transform .08s ease-out; }
+.zone { position: relative; width: min(420px, 100%); }
+.zone .cible { width: 100%; }
+.luciole {
+  position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; padding: 0;
+  border: 0; border-radius: 50%; cursor: pointer;
+  background: radial-gradient(circle, #fff8c4 0 22%, #f1d25a 40%, rgba(241, 210, 90, 0) 70%);
+  box-shadow: 0 0 18px 6px rgba(241, 210, 90, .55);
+  animation: pulse 1s ease-in-out infinite alternate;
+  transition: left 2.5s ease-in-out, top 2.5s ease-in-out, opacity .6s;
+}
+.luciole:focus-visible { outline: 2px solid var(--chapeau); outline-offset: 4px; }
+.luciole.part { opacity: 0; pointer-events: none; }
+@keyframes pulse { to { transform: scale(1.25); } }
+.annonce { min-height: 1.5em; font-weight: 600; color: var(--chapeau); }
+.goutte { animation: pluie 1.4s linear infinite; }
+@keyframes pluie { from { transform: translateY(-30px); opacity: 0; } 20% { opacity: .8; } to { transform: translateY(190px); opacity: 0; } }
+.brume { animation: derive 9s ease-in-out infinite alternate; }
+@keyframes derive { to { transform: translateX(40px); } }
+.eclat { animation: scintille 1.8s ease-in-out infinite; }
+@keyframes scintille { 50% { opacity: .15; } }
+.cible:focus-visible { outline: 3px solid var(--lamelle); outline-offset: 6px; }
+.flottant {
+  position: absolute; pointer-events: none; font-family: var(--f-titre); font-weight: 800;
+  color: var(--chapeau); font-size: 1.2rem; animation: monte 0.9s ease-out forwards;
+}
+@keyframes monte { to { transform: translateY(-70px); opacity: 0; } }
+
+.carnet { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.liste { display: flex; flex-direction: column; gap: 8px; }
+.achat {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center;
+  width: 100%; text-align: left; font: inherit; color: inherit;
+  background: var(--carnet); border: 1px solid var(--trait); border-radius: 10px;
+  padding: 10px 14px; cursor: pointer;
+}
+.achat:hover:not(:disabled) { border-color: var(--chapeau); }
+.achat:focus-visible { outline: 2px solid var(--chapeau); outline-offset: 2px; }
+.achat:disabled { cursor: not-allowed; color: var(--grise); }
+.achat .nom { font-weight: 600; }
+.achat .desc { font-size: 0.85rem; color: var(--mousse); grid-column: 1; }
+.achat:disabled .desc { color: var(--grise); }
+.achat .prix { font-variant-numeric: tabular-nums; font-weight: 600; grid-row: 1; grid-column: 2; }
+.achat .nb { font-family: var(--f-titre); font-size: 1.4rem; font-weight: 800; grid-column: 2; text-align: right; font-variant-numeric: tabular-nums; }
+.vide { color: var(--mousse); font-size: 0.9rem; margin: 0; }
+
+.frise { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.frise li {
+  font-size: 0.8rem; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  border: 1px solid var(--trait); color: var(--grise);
+}
+.frise li.faite { color: var(--mousse); border-color: var(--mousse); }
+.frise li.actuelle { background: var(--chapeau); border-color: var(--chapeau); color: var(--carnet); }
+.titreEre { font-family: var(--f-titre); font-weight: 800; font-size: 0.95rem; margin: 8px 0 0; color: var(--chapeau); }
+.verrou {
+  border: 1px dashed var(--trait); border-radius: 10px; padding: 10px 14px;
+  display: flex; flex-direction: column; gap: 6px; color: var(--mousse); font-size: 0.9rem;
+}
+.verrou b { color: var(--encre); }
+.jauge { height: 6px; border-radius: 3px; background: var(--trait); overflow: hidden; }
+.jauge span { display: block; height: 100%; background: var(--lamelle); width: 0; }
+.sporulation { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+.sporulation .achat:not(:disabled) { border-color: var(--lamelle); }
+.sporulation .achat.danger { border-color: var(--chapeau); background: color-mix(in srgb, var(--chapeau) 12%, var(--carnet)); }
+
+.pied { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; color: var(--mousse); font-size: 0.85rem; }
+.pied button {
+  font: inherit; color: var(--encre); background: transparent; border: 1px solid var(--trait);
+  border-radius: 8px; padding: 6px 12px; cursor: pointer;
+}
+.pied button.danger { border-color: var(--chapeau); color: var(--chapeau); }
+@media (prefers-reduced-motion: reduce) {
+  .flottant { animation-duration: 0.01s; }
+  .cible svg, #principal { transition: none; }
+  .goutte, .brume, .eclat, .luciole { animation: none; }
+  .luciole { transition: opacity .6s; }
+}
