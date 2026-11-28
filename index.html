@@ -1,0 +1,772 @@
+<title>Mycélium</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Instrument+Sans:wght@400;600&display=swap">
+<style>
+/* Mise en page : une colonne « sous-bois » (le champignon à cliquer) à côté d'une colonne « carnet » (achats). Empilées sur téléphone. */
+:root {
+  --sol: #e9ece3;          /* fond : humus clair */
+  --carnet: #f6f7f2;       /* surfaces */
+  --encre: #1f2a22;        /* texte */
+  --mousse: #4d6a4f;       /* texte secondaire */
+  --chapeau: #8a3b62;      /* accent : chapeau prune */
+  --lamelle: #d9a441;      /* accent secondaire : lamelles ocre */
+  --trait: #cdd4c6;
+  --grise: #a7b0a3;
+  --ciel: #dde6da;         /* fond de la scène */
+  --terre: #b49c7f;        /* sol de la scène */
+  --f-titre: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-texte: "Instrument Sans", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --sol: #141b17; --carnet: #1c251f; --encre: #e6ece2; --mousse: #9fb59f;
+    --chapeau: #d77aa8; --lamelle: #e8b85a; --trait: #2e3a32; --grise: #55625a;
+    --ciel: #1a2620; --terre: #3b3026;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --sol: #141b17; --carnet: #1c251f; --encre: #e6ece2; --mousse: #9fb59f;
+  --chapeau: #d77aa8; --lamelle: #e8b85a; --trait: #2e3a32; --grise: #55625a;
+  --ciel: #1a2620; --terre: #3b3026;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--sol); color: var(--encre);
+  font-family: var(--f-texte); font-size: 15px; line-height: 1.5;
+  padding-block: 24px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.jeu {
+  max-width: 980px; margin: 0 auto;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 28px;
+}
+@media (max-width: 760px) { .jeu { grid-template-columns: minmax(0, 1fr); } }
+
+h1, h2 { font-family: var(--f-titre); margin: 0; text-wrap: balance; }
+h1 { font-size: 2.4rem; font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: 1.05rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mousse); }
+
+.sousbois { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+@media (min-width: 761px) { .sousbois { position: sticky; top: max(16px, env(safe-area-inset-top, 0px)); align-self: start; } }
+.compteur { font-family: var(--f-titre); font-size: 2.8rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.unite { color: var(--mousse); font-size: 0.95rem; }
+.taux { font-variant-numeric: tabular-nums; color: var(--mousse); }
+.taux b { color: var(--encre); }
+
+.cible {
+  position: relative; width: min(420px, 100%); aspect-ratio: 300 / 260; max-width: 100%;
+  border: 0; background: none; padding: 0; cursor: pointer; border-radius: 16px; overflow: hidden;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.cible svg { width: 100%; height: 100%; display: block; transition: transform .08s ease-out; }
+.cible:active #principal { transform: scale(0.95); }
+#principal { transform-origin: 150px 205px; transform-box: view-box; transition: transform .08s ease-out; }
+.zone { position: relative; width: min(420px, 100%); }
+.zone .cible { width: 100%; }
+.luciole {
+  position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; padding: 0;
+  border: 0; border-radius: 50%; cursor: pointer;
+  background: radial-gradient(circle, #fff8c4 0 22%, #f1d25a 40%, rgba(241, 210, 90, 0) 70%);
+  box-shadow: 0 0 18px 6px rgba(241, 210, 90, .55);
+  animation: pulse 1s ease-in-out infinite alternate;
+  transition: left 2.5s ease-in-out, top 2.5s ease-in-out, opacity .6s;
+}
+.luciole:focus-visible { outline: 2px solid var(--chapeau); outline-offset: 4px; }
+.luciole.part { opacity: 0; pointer-events: none; }
+@keyframes pulse { to { transform: scale(1.25); } }
+.annonce { min-height: 1.5em; font-weight: 600; color: var(--chapeau); }
+.goutte { animation: pluie 1.4s linear infinite; }
+@keyframes pluie { from { transform: translateY(-30px); opacity: 0; } 20% { opacity: .8; } to { transform: translateY(190px); opacity: 0; } }
+.brume { animation: derive 9s ease-in-out infinite alternate; }
+@keyframes derive { to { transform: translateX(40px); } }
+.eclat { animation: scintille 1.8s ease-in-out infinite; }
+@keyframes scintille { 50% { opacity: .15; } }
+.cible:focus-visible { outline: 3px solid var(--lamelle); outline-offset: 6px; }
+.flottant {
+  position: absolute; pointer-events: none; font-family: var(--f-titre); font-weight: 800;
+  color: var(--chapeau); font-size: 1.2rem; animation: monte 0.9s ease-out forwards;
+}
+@keyframes monte { to { transform: translateY(-70px); opacity: 0; } }
+
+.carnet { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.liste { display: flex; flex-direction: column; gap: 8px; }
+.achat {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center;
+  width: 100%; text-align: left; font: inherit; color: inherit;
+  background: var(--carnet); border: 1px solid var(--trait); border-radius: 10px;
+  padding: 10px 14px; cursor: pointer;
+}
+.achat:hover:not(:disabled) { border-color: var(--chapeau); }
+.achat:focus-visible { outline: 2px solid var(--chapeau); outline-offset: 2px; }
+.achat:disabled { cursor: not-allowed; color: var(--grise); }
+.achat .nom { font-weight: 600; }
+.achat .desc { font-size: 0.85rem; color: var(--mousse); grid-column: 1; }
+.achat:disabled .desc { color: var(--grise); }
+.achat .prix { font-variant-numeric: tabular-nums; font-weight: 600; grid-row: 1; grid-column: 2; }
+.achat .nb { font-family: var(--f-titre); font-size: 1.4rem; font-weight: 800; grid-column: 2; text-align: right; font-variant-numeric: tabular-nums; }
+.vide { color: var(--mousse); font-size: 0.9rem; margin: 0; }
+
+.frise { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.frise li {
+  font-size: 0.8rem; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  border: 1px solid var(--trait); color: var(--grise);
+}
+.frise li.faite { color: var(--mousse); border-color: var(--mousse); }
+.frise li.actuelle { background: var(--chapeau); border-color: var(--chapeau); color: var(--carnet); }
+.titreEre { font-family: var(--f-titre); font-weight: 800; font-size: 0.95rem; margin: 8px 0 0; color: var(--chapeau); }
+.verrou {
+  border: 1px dashed var(--trait); border-radius: 10px; padding: 10px 14px;
+  display: flex; flex-direction: column; gap: 6px; color: var(--mousse); font-size: 0.9rem;
+}
+.verrou b { color: var(--encre); }
+.jauge { height: 6px; border-radius: 3px; background: var(--trait); overflow: hidden; }
+.jauge span { display: block; height: 100%; background: var(--lamelle); width: 0; }
+.sporulation { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+.sporulation .achat:not(:disabled) { border-color: var(--lamelle); }
+.sporulation .achat.danger { border-color: var(--chapeau); background: color-mix(in srgb, var(--chapeau) 12%, var(--carnet)); }
+
+.pied { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; color: var(--mousse); font-size: 0.85rem; }
+.pied button {
+  font: inherit; color: var(--encre); background: transparent; border: 1px solid var(--trait);
+  border-radius: 8px; padding: 6px 12px; cursor: pointer;
+}
+.pied button.danger { border-color: var(--chapeau); color: var(--chapeau); }
+@media (prefers-reduced-motion: reduce) {
+  .flottant { animation-duration: 0.01s; }
+  .cible svg, #principal { transition: none; }
+  .goutte, .brume, .eclat, .luciole { animation: none; }
+  .luciole { transition: opacity .6s; }
+}
+</style>
+
+<main class="jeu">
+  <section class="sousbois" aria-label="Récolte">
+    <h1>Mycélium</h1>
+    <div>
+      <div class="compteur" id="compteur">0</div>
+      <div class="unite">spores</div>
+    </div>
+    <div class="zone" id="zone">
+      <button class="cible" id="cible" aria-label="Récolter des spores">
+        <svg viewBox="0 0 300 260" aria-hidden="true" id="scene"></svg>
+      </button>
+    </div>
+    <div class="annonce" id="annonce" aria-live="polite"></div>
+    <div class="taux"><b id="parSeconde">0</b> spores / seconde · <b id="parClic">1</b> par clic</div>
+  </section>
+
+  <section class="carnet">
+    <div>
+      <h2>Évolution</h2>
+      <ol class="frise" id="frise"></ol>
+    </div>
+    <div>
+      <h2>Colonies</h2>
+      <p class="vide">Chaque colonie produit des spores toute seule. Son prix monte de 15 % à chaque achat.</p>
+    </div>
+    <div class="liste" id="batiments"></div>
+    <h2>Améliorations</h2>
+    <div class="liste" id="ameliorations"></div>
+    <div class="sporulation" id="sporulation">
+      <h2>Sporulation</h2>
+      <p class="vide" id="sporulationTexte"></p>
+      <button class="achat" id="sporuler" disabled><span class="nom" id="sporulerNom">Sporuler</span><span class="prix" id="sporulerGain"></span><span class="desc" id="sporulerDesc"></span></button>
+    </div>
+    <div class="pied">
+      <span id="etatSauvegarde">Partie sauvegardée dans ce navigateur.</span>
+      <button id="reset">Recommencer</button>
+    </div>
+  </section>
+</main>
+
+<script>
+// ---- Données du jeu ----------------------------------------------------
+// La partie avance d'ère en ère. Une ère se débloque quand le total de spores
+// récoltées depuis la dernière Sporulation atteint son « seuil ».
+const ERES = [
+  { nom: "Sol humide",  seuil: 0,    desc: "Quelques filaments dans la terre mouillée." },
+  { nom: "Sous-bois",   seuil: 1e4,  desc: "Le champignon conquiert la forêt." },
+  { nom: "Symbioses",   seuil: 1e7,  desc: "Fourmis, algues et arbres travaillent pour toi." },
+  { nom: "Géants",      seuil: 1e10, desc: "Des organismes de plusieurs kilomètres." },
+  { nom: "Planète",     seuil: 1e12, desc: "Tout le sol du monde est relié." },
+  { nom: "Cosmos",      seuil: 1e15, desc: "Les spores voyagent entre les étoiles." },
+];
+// Chaque colonie coûte environ 11× la précédente et produit environ 6× plus.
+const BATIMENTS = [
+  { ere: 0, id: "mousse",      nom: "Tapis de mousse",       desc: "Garde l'humidité au pied des champignons.",     prix: 15,     prod: 0.1 },
+  { ere: 0, id: "souche",      nom: "Souche pourrissante",   desc: "Un festin de bois mort.",                       prix: 100,    prod: 1 },
+  { ere: 0, id: "hyphes",      nom: "Réseau d'hyphes",       desc: "Des kilomètres de filaments sous la terre.",    prix: 1100,   prod: 8 },
+  { ere: 1, id: "rond",        nom: "Rond de sorcières",     desc: "Un cercle parfait de fructifications.",         prix: 12000,  prod: 47 },
+  { ere: 1, id: "foret",       nom: "Forêt ancienne",        desc: "Chaque arbre est relié au mycélium.",           prix: 130000, prod: 260 },
+  { ere: 1, id: "truffiere",   nom: "Truffière",             desc: "Des trésors cachés sous les chênes.",           prix: 1.4e6,  prod: 1400 },
+  { ere: 2, id: "fourmis",     nom: "Fourmis jardinières",   desc: "Elles cultivent tes champignons dans leurs galeries.", prix: 2e7, prod: 7800 },
+  { ere: 2, id: "lichen",      nom: "Lichens pionniers",     desc: "Algue et champignon, inséparables, sur la roche nue.", prix: 3.3e8, prod: 44000 },
+  { ere: 2, id: "mycorhizes",  nom: "Réseau mycorhizien",    desc: "Les arbres s'échangent du sucre par tes filaments.",  prix: 5.1e9, prod: 2.6e5 },
+  { ere: 3, id: "armillaire",  nom: "Armillaire géant",      desc: "Un seul individu sur 900 hectares.",            prix: 7.5e10, prod: 1.6e6 },
+  { ere: 3, id: "prototaxites",nom: "Prototaxites",          desc: "Des troncs-champignons de 8 mètres, comme il y a 400 millions d'années.", prix: 1e12, prod: 1e7 },
+  { ere: 4, id: "nuages",      nom: "Nuages de spores",      desc: "Tes spores ensemencent la pluie du monde entier.", prix: 1.4e13, prod: 6.5e7 },
+  { ere: 4, id: "gaia",        nom: "Planète mycélienne",    desc: "Un seul réseau sous tous les continents.",      prix: 1.7e14, prod: 4.3e8 },
+  { ere: 5, id: "panspermie",  nom: "Panspermie",            desc: "Des spores qui voyagent sur les comètes.",      prix: 2.6e16, prod: 2.1e10 },
+  { ere: 5, id: "nebuleuse",   nom: "Nébuleuse fongique",    desc: "Un nuage de spores grand comme un système solaire.", prix: 3.1e17, prod: 1.5e11 },
+  { ere: 5, id: "galaxie",     nom: "Mycélium galactique",   desc: "Une galaxie reliée filament par filament.",     prix: 4e18,   prod: 1.1e12 },
+];
+const AMELIORATIONS = [
+  { ere: 0, id: "chapeau",   nom: "Chapeau plus large",    desc: "Clic ×2",                    prix: 100,    effet: e => e.multClic *= 2 },
+  { ere: 0, id: "lamelles",  nom: "Lamelles serrées",      desc: "Clic ×2",                    prix: 1000,   effet: e => e.multClic *= 2 },
+  { ere: 0, id: "pluie",     nom: "Pluie d'automne",       desc: "Toutes les colonies ×2",     prix: 5000,   effet: e => e.multProd *= 2 },
+  { ere: 1, id: "symbiose",  nom: "Symbiose racinaire",    desc: "Le clic gagne 1 % de la production par seconde", prix: 50000, effet: e => e.clicBonus += 0.01 },
+  { ere: 1, id: "brume",     nom: "Brume du matin",        desc: "Toutes les colonies ×2",     prix: 200000, effet: e => e.multProd *= 2 },
+  { ere: 2, id: "galeries",  nom: "Galeries profondes",    desc: "Colonies des Symbioses ×3",  prix: 2e8,    effet: e => e.multEre[2] *= 3 },
+  { ere: 2, id: "sucre",     nom: "Sucre des arbres",      desc: "Toutes les colonies ×2",     prix: 5e9,    effet: e => e.multProd *= 2 },
+  { ere: 3, id: "royale",    nom: "Luciole royale",        desc: "La luciole donne 60 s de production au lieu de 20", prix: 1e11, effet: e => e.lucioleSec = 60 },
+  { ere: 3, id: "millenaire",nom: "Croissance millénaire", desc: "Colonies des Géants ×3",     prix: 5e11,   effet: e => e.multEre[3] *= 3 },
+  { ere: 4, id: "climat",    nom: "Climat fongique",       desc: "Colonies de la Planète ×3",  prix: 1e14,   effet: e => e.multEre[4] *= 3 },
+  { ere: 4, id: "sporee",    nom: "Sporée mondiale",       desc: "Le clic gagne 5 % de la production par seconde", prix: 1e15, effet: e => e.clicBonus += 0.05 },
+  { ere: 5, id: "vent",      nom: "Vent solaire",          desc: "Colonies du Cosmos ×3",      prix: 1e17,   effet: e => e.multEre[5] *= 3 },
+  { ere: 5, id: "big",       nom: "Grande sporulation",    desc: "Toutes les colonies ×5",     prix: 1e19,   effet: e => e.multProd *= 5 },
+];
+const CROISSANCE = 1.15;
+const CLE = "mycelium-sauvegarde-v1";
+
+// Sporulation : on recommence à zéro en échange de « spores ancestrales »,
+// qui donnent chacune +5 % de production et de clic pour toujours.
+const SPORULATION = { seuil: 1e9, diviseur: 1e8, bonusParAncestrale: 0.05 };
+
+// ---- État --------------------------------------------------------------
+let etat = nouvelEtat();
+function nouvelEtat(ancestrales = 0) {
+  return { spores: 0, total: 0, possedes: {}, achetees: [], ancestrales, sporulations: 0 };
+}
+
+function ereActuelle() {
+  let i = 0;
+  ERES.forEach((e, k) => { if (etat.total >= e.seuil) i = k; });
+  return i;
+}
+const ereDebloquee = n => n <= ereActuelle();
+
+function effets() {
+  const e = { multClic: 1, multProd: 1, clicBonus: 0, multEre: ERES.map(() => 1), lucioleSec: null };
+  for (const a of AMELIORATIONS) if (etat.achetees.includes(a.id)) a.effet(e);
+  e.multAncestral = 1 + etat.ancestrales * SPORULATION.bonusParAncestrale;
+  return e;
+}
+const nombre = id => etat.possedes[id] || 0;
+const prixDe = b => Math.ceil(b.prix * Math.pow(CROISSANCE, nombre(b.id)));
+// Bonus de palier : à 25, 100, 200, 350 et 500 exemplaires, la production
+// de chaque exemplaire de cette colonie est multipliée par BONUS_PALIER (définitivement).
+const BONUS_PALIER = 4;
+const PALIERS_BONUS = [25, 100, 200, 350, 500];
+const multPalier = id => Math.pow(BONUS_PALIER, PALIERS_BONUS.filter(s => nombre(id) >= s).length);
+function prodUnitaire(b, e = effets()) {
+  return b.prod * multPalier(b.id) * e.multProd * e.multEre[b.ere] * e.multAncestral;
+}
+function parSeconde() {
+  const e = effets();
+  return BATIMENTS.reduce((s, b) => s + prodUnitaire(b, e) * nombre(b.id), 0);
+}
+function parClic() {
+  const e = effets();
+  return (1 * e.multClic + parSeconde() * e.clicBonus) * e.multAncestral;
+}
+function ancestralesAGagner() {
+  if (etat.total < SPORULATION.seuil) return 0;
+  return Math.floor(Math.sqrt(etat.total / SPORULATION.diviseur));
+}
+
+// ---- Affichage des nombres ---------------------------------------------
+const fmt = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
+const UNITES = [[1e15, " Bd"], [1e12, " Bn"], [1e9, " Md"], [1e6, " M"], [1e3, " k"]];
+function joli(n) {
+  if (!Number.isFinite(n)) return "0";
+  if (n < 1000) return fmt.format(n < 10 ? Math.floor(n * 10) / 10 : Math.floor(n));
+  if (n >= 1e18) { // au-delà : notation scientifique, ex. 3,2e21
+    const exp = Math.floor(Math.log10(n));
+    return fmt.format(Math.floor(n / Math.pow(10, exp) * 10) / 10) + "e" + exp;
+  }
+  for (const [v, s] of UNITES) if (n >= v) return fmt.format(Math.floor(n / v * 10) / 10) + s;
+}
+
+// ---- Actions -----------------------------------------------------------
+function gagner(n) { etat.spores += n; etat.total += n; }
+
+function cliquer(ev) {
+  const n = parClic();
+  gagner(n);
+  const cible = document.getElementById("cible");
+  const r = cible.getBoundingClientRect();
+  const x = ev.clientX ? ev.clientX - r.left : r.width / 2;
+  const y = ev.clientY ? ev.clientY - r.top : r.height / 3;
+  const f = document.createElement("span");
+  f.className = "flottant";
+  f.textContent = "+" + joli(n);
+  f.style.left = (x - 12) + "px";
+  f.style.top = (y - 20) + "px";
+  cible.appendChild(f);
+  setTimeout(() => f.remove(), 900);
+  rendre();
+}
+
+function acheterBatiment(b) {
+  const p = prixDe(b);
+  if (etat.spores < p) return;
+  etat.spores -= p;
+  etat.possedes[b.id] = nombre(b.id) + 1;
+  if (PALIERS_BONUS.includes(nombre(b.id))) {
+    annoncer(`Palier ${nombre(b.id)} : ${b.nom} produit ×${BONUS_PALIER} !`);
+  }
+  rendre(true);
+}
+
+function acheterAmelioration(a) {
+  if (etat.spores < a.prix || etat.achetees.includes(a.id)) return;
+  etat.spores -= a.prix;
+  etat.achetees.push(a.id);
+  rendre(true);
+}
+
+// ---- Scène qui évolue avec les achats ----------------------------------
+// Chaque colonie dessine sa propre couche. Jusqu'au niveau 500 :
+//  - le nombre d'éléments augmente (un par achat au début, puis un tous les « pas » achats),
+//  - leur taille grandit un peu à chaque achat,
+//  - la couleur change à chaque palier de PALIERS.
+const NIVEAU_MAX = 500;
+const PALIERS = [1, 25, 100, 200, 350, 500];
+const COULEURS = {
+  mousse: ["#9cbf6e", "#6fa552", "#3f8a4f", "#2f7a72", "#8f9a3a", "#d4e26a"],
+  souche: ["#e0a45a", "#d07a3a", "#c4553b", "#9a4a8a", "#5a7fc0", "#f2d36b"],
+  hyphes: ["#f4efe6", "#efe2c4", "#e9cf8f", "#e8b85a", "#f0a0c8", "#fff6a8"],
+  rond:   ["#d9c3a0", "#c9483b", "#a8417a", "#6b4fb0", "#3f9fb0", "#f5e27a"],
+  foret:  ["#5f8a5c", "#4c7a52", "#c2873a", "#a4523e", "#4f6f8f", "#c9d3dc"],
+};
+const MOTIFS = { // [éléments ajoutés un par un au début, puis un tous les « pas » achats]
+  mousse: [40, 8], souche: [8, 30], hyphes: [20, 12], rond: [12, 20], foret: [6, 40],
+};
+const plafond = n => Math.min(n, NIVEAU_MAX);
+function compte(id) {
+  const n = plafond(nombre(id)), [direct, pas] = MOTIFS[id];
+  return n <= direct ? n : direct + Math.floor((n - direct) / pas);
+}
+const croissance = id => Math.sqrt(plafond(nombre(id)) / NIVEAU_MAX); // 0 → 1
+function couleur(id) {
+  const n = nombre(id);
+  let i = 0;
+  PALIERS.forEach((s, k) => { if (n >= s) i = k; });
+  return COULEURS[id][i];
+}
+function prochainPalier(n) { return PALIERS.find(s => s > n); }
+
+// Hasard « figé » : mêmes positions à chaque dessin, pour que rien ne saute.
+function hasard(graine) {
+  return () => {
+    graine = graine + 0x6D2B79F5 | 0;
+    let t = Math.imul(graine ^ graine >>> 15, 1 | graine);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+const SOL = 205;
+const aLeMax = id => nombre(id) >= NIVEAU_MAX;
+function eclats(id, x0, x1, y0, y1, graine) {
+  if (!aLeMax(id)) return "";
+  const r = hasard(graine); let s = "";
+  for (let i = 0; i < 8; i++) {
+    s += `<circle class="eclat" style="animation-delay:${(r() * 1.8).toFixed(2)}s" cx="${(x0 + r() * (x1 - x0)).toFixed(1)}" cy="${(y0 + r() * (y1 - y0)).toFixed(1)}" r="1.6" fill="#fffbe0"/>`;
+  }
+  return s;
+}
+
+function coucheForet() {
+  const r = hasard(5), c = couleur("foret"), g = croissance("foret"); let s = "";
+  for (let i = 0; i < compte("foret"); i++) {
+    const x = 12 + r() * 276, h = (38 + r() * 34) * (0.7 + 0.5 * g), l = h * 0.32;
+    s += `<path d="M${x} ${SOL - h} L${x + l} ${SOL - 4} L${x - l} ${SOL - 4} Z" fill="${c}" opacity="${(0.55 + r() * 0.3).toFixed(2)}"/>`;
+  }
+  return s + eclats("foret", 10, 290, 110, 190, 51);
+}
+function coucheHyphes() {
+  const r = hasard(7), sym = etat.achetees.includes("symbiose");
+  const c = sym ? "#e8b85a" : couleur("hyphes"), g = croissance("hyphes"); let s = "";
+  for (let i = 0; i < compte("hyphes"); i++) {
+    const x1 = 150 + (r() - 0.5) * 290, y1 = 214 + r() * 42;
+    const cx = 150 + (r() - 0.5) * 160, cy = 212 + r() * 40;
+    s += `<path d="M${150 + (r() - 0.5) * 20} ${SOL + 3} Q${cx} ${cy} ${x1} ${y1}" fill="none" stroke="${c}" stroke-width="${(0.6 + g * 1.2).toFixed(2)}" stroke-linecap="round" opacity="${sym ? 0.95 : 0.7}"/>`;
+  }
+  return s + eclats("hyphes", 20, 280, 215, 255, 71);
+}
+function miniChampignon(x, y, taille, c) {
+  return `<rect x="${x - taille * 0.18}" y="${y - taille}" width="${taille * 0.36}" height="${taille}" rx="1" fill="#efe9dc"/>` +
+    `<path d="M${x - taille * 0.7} ${y - taille * 0.9} Q${x} ${y - taille * 2} ${x + taille * 0.7} ${y - taille * 0.9} Z" fill="${c}"/>`;
+}
+function coucheRond(devant) {
+  const n = compte("rond"), c = couleur("rond"), g = croissance("rond"); let s = "";
+  for (let i = 0; i < n; i++) {
+    const a = (i / Math.max(n, 1)) * Math.PI * 2 + 0.3;
+    const y = 216 + Math.sin(a) * 22;
+    if ((y > 216) !== devant) continue;
+    s += miniChampignon(150 + Math.cos(a) * 128, y, (6 + g * 6) * (devant ? 1.1 : 0.85), c);
+  }
+  return s + (devant ? eclats("rond", 20, 280, 190, 236, 91) : "");
+}
+function melange(a, b, t) { // mélange deux couleurs hex, t de 0 à 1
+  const ca = a.match(/\w\w/g).map(v => parseInt(v, 16)), cb = b.match(/\w\w/g).map(v => parseInt(v, 16));
+  return "#" + ca.map((v, i) => Math.round(v + (cb[i] - v) * t).toString(16).padStart(2, "0")).join("");
+}
+function coucheSouche() {
+  const n = nombre("souche");
+  if (!n) return "";
+  // Plus on achète de souches, plus la souche pourrit : bois plus sombre, sommet effondré,
+  // fissures, trous et mousse qui l'envahit (pourriture = croissance de 0 à 1).
+  const g = croissance("souche"), l = 26 + 16 * g, h = 22 + 22 * g - 8 * g * g, x = 44, c = couleur("souche");
+  const pourri = g, rs = hasard(17);
+  const bois = melange("#7a5a3e", "#3e3a2a", pourri), coeur = melange("#c9a77c", "#5a4a32", pourri);
+  // sommet de plus en plus déchiqueté
+  const dents = 6, haut = [];
+  for (let i = 0; i <= dents; i++) {
+    const xx = x - l / 2 + 3 + i * (l - 6) / dents;
+    haut.push(`L${xx.toFixed(1)} ${(SOL - h + rs() * pourri * 12).toFixed(1)}`);
+  }
+  let s = `<path d="M${x - l / 2} ${SOL + 2} ${haut.join(" ")} L${x + l / 2} ${SOL + 2} Z" fill="${bois}"/>`;
+  if (pourri < 0.35) {
+    s += `<ellipse cx="${x}" cy="${SOL - h}" rx="${l / 2 - 3}" ry="4" fill="${coeur}"/>` +
+      `<ellipse cx="${x}" cy="${SOL - h}" rx="${l / 4}" ry="2" fill="none" stroke="#8d6a48"/>`;
+  }
+  for (let i = 0; i < Math.floor(pourri * 9); i++) { // fissures verticales
+    const fx = x - l / 2 + 5 + rs() * (l - 10), fy = SOL - 2 - rs() * (h - 10);
+    s += `<path d="M${fx.toFixed(1)} ${fy.toFixed(1)} l${(rs() * 3 - 1.5).toFixed(1)} ${(-6 - rs() * 8).toFixed(1)}" stroke="#2a241a" stroke-width="1" opacity="0.7"/>`;
+  }
+  for (let i = 0; i < Math.floor(pourri * 5); i++) { // trous de pourriture
+    s += `<ellipse cx="${(x - l / 2 + 6 + rs() * (l - 12)).toFixed(1)}" cy="${(SOL - 6 - rs() * (h - 14)).toFixed(1)}" rx="${(1.5 + rs() * 2.5).toFixed(1)}" ry="${(2 + rs() * 3).toFixed(1)}" fill="#1e1a13" opacity="0.8"/>`;
+  }
+  for (let i = 0; i < Math.floor(pourri * 12); i++) { // la mousse envahit la souche
+    s += `<ellipse cx="${(x - l / 2 + 3 + rs() * (l - 6)).toFixed(1)}" cy="${(SOL - h + 2 + rs() * pourri * (h - 4)).toFixed(1)}" rx="${(2 + rs() * 3).toFixed(1)}" ry="${(1.5 + rs() * 2).toFixed(1)}" fill="#5f8a4a" opacity="0.85"/>`;
+  }
+  const r = hasard(3);
+  for (let i = 0; i < compte("souche"); i++) { // polypores en étagères sur les côtés
+    const gauche = i % 2 === 0, yy = SOL - 4 - r() * (h - 8), w = 6 + r() * 5 + g * 4;
+    const bx = gauche ? x - l / 2 + 2 : x + l / 2 - 2, d = gauche ? -1 : 1;
+    s += `<path d="M${bx} ${yy} Q${bx + d * w} ${yy - 4} ${bx + d * w} ${yy + 2} Z" fill="${c}"/>`;
+  }
+  return s + eclats("souche", x - 30, x + 30, SOL - h - 20, SOL, 31);
+}
+function coucheMousse() {
+  const n = nombre("mousse");
+  if (!n) return "";
+  const r = hasard(11), c = couleur("mousse"), g = croissance("mousse"); let s = "";
+  if (n >= 25) { // tapis continu qui s'épaissit
+    const e = 3 + g * 6;
+    s += `<path d="M0 ${SOL + 2} Q75 ${SOL - e} 150 ${SOL + 1} T300 ${SOL + 2} L300 ${SOL + 6} L0 ${SOL + 6} Z" fill="${c}" opacity="0.85"/>`;
+  }
+  for (let i = 0; i < compte("mousse"); i++) {
+    const x = 6 + r() * 288, h = (2.5 + r() * 2.5) * (1 + g * 1.3), l = 4 + r() * 5;
+    s += `<ellipse cx="${x.toFixed(1)}" cy="${SOL + 2}" rx="${l.toFixed(1)}" ry="${h.toFixed(1)}" fill="${c}" opacity="${(0.75 + r() * 0.25).toFixed(2)}"/>`;
+  }
+  return s + eclats("mousse", 5, 295, SOL - 14, SOL + 4, 111);
+}
+function champignonPrincipal() {
+  const a = id => etat.achetees.includes(id);
+  const echelle = a("chapeau") ? 1.15 : 1;
+  let lamelles = "";
+  if (a("lamelles")) for (let i = 0; i <= 14; i++) {
+    const x = 26 + i * (148 / 14);
+    lamelles += `<line x1="100" y1="124" x2="${x.toFixed(1)}" y2="${112 + Math.sin(i / 14 * Math.PI) * 7}" stroke="#a87a28" stroke-width="1.2"/>`;
+  }
+  let gouttes = "";
+  if (a("pluie")) gouttes = `<g transform="translate(0 0)">` + [40, 72, 96, 128, 150].map((x, i) =>
+    `<circle cx="${x}" cy="60" r="3" fill="#cfe6f2" opacity="0.9"/>`).join("") + `</g>`;
+  return `<g id="principal"><g transform="translate(75 73) scale(0.75)">
+    <path d="M82 112 Q78 150 72 176 L128 176 Q122 150 118 112 Z" fill="#efe9dc" stroke="#6f8a6f" stroke-width="3"/>
+    <g transform="translate(100 112) scale(${echelle}) translate(-100 -112)">
+      <path d="M22 112 Q100 128 178 112" fill="var(--lamelle)" stroke="var(--lamelle)" stroke-width="6" stroke-linejoin="round"/>
+      ${lamelles}
+      <path d="M22 112 Q26 40 100 34 Q174 40 178 112 Z" fill="var(--chapeau)"/>
+      <circle cx="66" cy="72" r="9" fill="#f4efe6" opacity="0.9"/>
+      <circle cx="112" cy="56" r="7" fill="#f4efe6" opacity="0.9"/>
+      <circle cx="142" cy="86" r="10" fill="#f4efe6" opacity="0.9"/>
+      <circle cx="96" cy="90" r="5" fill="#f4efe6" opacity="0.9"/>
+      ${gouttes}
+    </g></g></g>`;
+}
+function couchePluie() {
+  if (!etat.achetees.includes("pluie")) return "";
+  const r = hasard(13); let s = "";
+  for (let i = 0; i < 26; i++) {
+    const x = r() * 300, y = r() * 20;
+    s += `<line class="goutte" style="animation-delay:${(r() * 1.4).toFixed(2)}s" x1="${x}" y1="${y}" x2="${x - 2}" y2="${y + 8}" stroke="#8fb8d0" stroke-width="1.2" opacity="0"/>`;
+  }
+  return s;
+}
+function coucheBrume() {
+  if (!etat.achetees.includes("brume")) return "";
+  return `<g class="brume" opacity="0.3">
+    <ellipse cx="60" cy="196" rx="90" ry="12" fill="#f4f6f2"/>
+    <ellipse cx="220" cy="190" rx="110" ry="14" fill="#f4f6f2"/>
+    <ellipse cx="140" cy="214" rx="120" ry="10" fill="#f4f6f2"/></g>`;
+}
+
+// Le décor change avec l'ère : lumière dorée, crépuscule, puis ciel étoilé.
+function coucheCiel() {
+  const ere = ereActuelle();
+  let s = `<rect width="300" height="260" fill="var(--ciel)"/>`;
+  const voiles = [null, null, "rgba(217,164,65,.14)", "rgba(196,120,60,.22)", "rgba(80,50,120,.35)", "rgba(12,14,38,.9)"];
+  if (voiles[ere]) s += `<rect width="300" height="${SOL}" fill="${voiles[ere]}"/>`;
+  if (ere >= 3) { // montagnes lointaines couvertes d'armillaires
+    s += `<path d="M0 ${SOL} L40 150 L80 175 L130 135 L180 170 L230 140 L300 168 L300 ${SOL} Z" fill="#6c5a7a" opacity="0.35"/>`;
+  }
+  if (ere >= 4) { // la courbure de la planète
+    s += `<path d="M-40 ${SOL} Q150 150 340 ${SOL}" fill="none" stroke="#9fd0c0" stroke-width="2" opacity="0.5"/>`;
+  }
+  if (ere >= 5) { // étoiles et galaxie
+    const r = hasard(99);
+    for (let i = 0; i < 40; i++) {
+      s += `<circle cx="${(r() * 300).toFixed(1)}" cy="${(r() * 140).toFixed(1)}" r="${(0.5 + r()).toFixed(2)}" fill="#fffbe8" opacity="${(0.4 + r() * 0.6).toFixed(2)}"/>`;
+    }
+    s += `<ellipse cx="235" cy="45" rx="34" ry="10" fill="#c9a0e0" opacity="0.35" transform="rotate(-20 235 45)"/>
+      <circle cx="235" cy="45" r="4" fill="#fff4d0" opacity="0.8"/>`;
+  }
+  return s;
+}
+
+function dessinerScene() {
+  document.getElementById("scene").innerHTML =
+    coucheCiel() +
+    coucheForet() +
+    `<rect y="${SOL}" width="300" height="${260 - SOL}" fill="var(--terre)"/>` +
+    coucheHyphes() + coucheRond(false) + coucheSouche() +
+    champignonPrincipal() + coucheMousse() + coucheRond(true) +
+    couchePluie() + coucheBrume();
+}
+
+// ---- Rendu -------------------------------------------------------------
+function texteProchainPalier(b) {
+  const p = PALIERS_BONUS.find(s => s > nombre(b.id));
+  return p ? `Prochain palier au niveau ${p} : production ×${BONUS_PALIER}.` : "Tous les paliers sont atteints.";
+}
+let ereAffichee = -1;
+function construireListes() {
+  const ere = ereActuelle();
+  ereAffichee = ere;
+  document.getElementById("frise").innerHTML = ERES.map((e, i) =>
+    `<li class="${i < ere ? "faite" : i === ere ? "actuelle" : ""}" title="${e.desc}">${i <= ere ? e.nom : "???"}</li>`).join("");
+
+  const zoneB = document.getElementById("batiments");
+  zoneB.innerHTML = "";
+  ERES.forEach((e, i) => {
+    if (i > ere) return;
+    const titre = document.createElement("p");
+    titre.className = "titreEre"; titre.textContent = `Ère ${i + 1} · ${e.nom}`;
+    zoneB.appendChild(titre);
+    for (const b of BATIMENTS.filter(b => b.ere === i)) {
+      const btn = document.createElement("button");
+      btn.className = "achat"; btn.id = "b-" + b.id;
+      btn.innerHTML = `<span class="nom">${b.nom}</span><span class="prix"></span>
+        <span class="desc">${b.desc} +${joli(prodUnitaire(b))}/s chacune. ${texteProchainPalier(b)}</span><span class="nb"></span>`;
+      btn.addEventListener("click", () => acheterBatiment(b));
+      zoneB.appendChild(btn);
+    }
+  });
+  const suivante = ERES[ere + 1];
+  if (suivante) {
+    const v = document.createElement("div");
+    v.className = "verrou";
+    v.innerHTML = `<span>Prochaine ère : <b>${suivante.nom}</b>. ${suivante.desc}</span>
+      <span id="verrouTexte"></span><div class="jauge"><span id="verrouJauge"></span></div>`;
+    zoneB.appendChild(v);
+  }
+
+  const zoneA = document.getElementById("ameliorations");
+  zoneA.innerHTML = "";
+  const restantes = AMELIORATIONS.filter(a => !etat.achetees.includes(a.id) && a.ere <= ere)
+    .sort((x, y) => x.prix - y.prix);
+  if (!restantes.length) zoneA.innerHTML = '<p class="vide">Aucune amélioration disponible pour l\'instant. Passe à l\'ère suivante pour en débloquer.</p>';
+  for (const a of restantes) {
+    const btn = document.createElement("button");
+    btn.className = "achat"; btn.id = "a-" + a.id;
+    btn.innerHTML = `<span class="nom">${a.nom}</span><span class="prix">${joli(a.prix)}</span><span class="desc">${a.desc}</span>`;
+    btn.addEventListener("click", () => acheterAmelioration(a));
+    zoneA.appendChild(btn);
+  }
+}
+
+function rendre(reconstruire = false) {
+  const ere = ereActuelle();
+  if (ere > ereAffichee && ereAffichee >= 0 && !reconstruire) {
+    annoncer(`Nouvelle ère : ${ERES[ere].nom} ! De nouvelles colonies sont disponibles.`);
+  }
+  if (reconstruire || ere !== ereAffichee) { construireListes(); dessinerScene(); }
+  document.getElementById("compteur").textContent = joli(etat.spores);
+  document.getElementById("parSeconde").textContent = joli(parSeconde());
+  document.getElementById("parClic").textContent = joli(parClic());
+  const suivante = ERES[ere + 1];
+  if (suivante) {
+    document.getElementById("verrouTexte").textContent =
+      `Débloquée à ${joli(suivante.seuil)} spores récoltées (${joli(etat.total)} pour l'instant).`;
+    document.getElementById("verrouJauge").style.width = Math.min(100, etat.total / suivante.seuil * 100) + "%";
+  }
+  rendreSporulation();
+  for (const b of BATIMENTS) {
+    const btn = document.getElementById("b-" + b.id);
+    if (!btn) continue;
+    const p = prixDe(b);
+    btn.querySelector(".prix").textContent = joli(p);
+    btn.querySelector(".nb").textContent = nombre(b.id);
+    btn.disabled = etat.spores < p;
+  }
+  for (const a of AMELIORATIONS) {
+    const btn = document.getElementById("a-" + a.id);
+    if (btn) btn.disabled = etat.spores < a.prix;
+  }
+  document.title = joli(etat.spores) + " spores · Mycélium";
+}
+
+// ---- Sauvegarde (localStorage, protégé par try/catch) ------------------
+function sauver() {
+  try { localStorage.setItem(CLE, JSON.stringify(etat)); }
+  catch { document.getElementById("etatSauvegarde").textContent = "Sauvegarde indisponible dans ce navigateur."; }
+}
+function charger() {
+  try {
+    const brut = localStorage.getItem(CLE);
+    if (brut) etat = reparer(JSON.parse(brut));
+  } catch { /* on garde une partie neuve */ }
+}
+// Complète une sauvegarde d'une ancienne version et remplace tout nombre invalide
+// (NaN, null, undefined) par 0, pour qu'une erreur ne casse jamais la partie.
+function reparer(brut) {
+  const e = Object.assign(nouvelEtat(), brut);
+  for (const cle of ["spores", "total", "ancestrales", "sporulations"]) {
+    if (!Number.isFinite(e[cle])) e[cle] = 0;
+  }
+  if (!e.possedes || typeof e.possedes !== "object") e.possedes = {};
+  for (const id in e.possedes) if (!Number.isFinite(e.possedes[id])) e.possedes[id] = 0;
+  if (!Array.isArray(e.achetees)) e.achetees = [];
+  return e;
+}
+
+// Bouton « Recommencer » en deux temps (les confirm() sont bloqués ici)
+const reset = document.getElementById("reset");
+let resetArme = false;
+reset.addEventListener("click", () => {
+  if (!resetArme) {
+    resetArme = true; reset.textContent = "Cliquer encore pour tout effacer"; reset.classList.add("danger");
+    setTimeout(() => { resetArme = false; reset.textContent = "Recommencer"; reset.classList.remove("danger"); }, 3000);
+    return;
+  }
+  etat = nouvelEtat(); sauver(); resetArme = false;
+  reset.textContent = "Recommencer"; reset.classList.remove("danger");
+  rendre(true);
+});
+
+// ---- Sporulation (on recommence plus fort) -----------------------------
+const boutonSporuler = document.getElementById("sporuler");
+let sporulationArmee = false;
+function rendreSporulation() {
+  const gain = ancestralesAGagner();
+  const bonus = Math.round(etat.ancestrales * SPORULATION.bonusParAncestrale * 100);
+  document.getElementById("sporulationTexte").textContent = etat.ancestrales
+    ? `Tu as ${joli(etat.ancestrales)} spores ancestrales : +${fmt.format(bonus)} % de production et de clic, pour toujours.`
+    : `Recommence à zéro en échange de spores ancestrales. Chacune donne +${SPORULATION.bonusParAncestrale * 100} % de production et de clic, pour toujours.`;
+  boutonSporuler.disabled = gain < 1;
+  if (!sporulationArmee) {
+    document.getElementById("sporulerNom").textContent = "Sporuler";
+    document.getElementById("sporulerDesc").textContent = gain < 1
+      ? `Possible à partir de ${joli(SPORULATION.seuil)} spores récoltées depuis le début de la partie.`
+      : "Spores, colonies, améliorations et ères repartent de zéro.";
+  }
+  document.getElementById("sporulerGain").textContent = gain ? `+${joli(gain)} ancestrales` : "";
+}
+boutonSporuler.addEventListener("click", () => {
+  const gain = ancestralesAGagner();
+  if (gain < 1) return;
+  if (!sporulationArmee) { // confirmation en deux clics
+    sporulationArmee = true;
+    boutonSporuler.classList.add("danger");
+    document.getElementById("sporulerNom").textContent = "Cliquer encore pour sporuler";
+    document.getElementById("sporulerDesc").textContent = "Tout repart de zéro, sauf tes spores ancestrales.";
+    setTimeout(() => { sporulationArmee = false; boutonSporuler.classList.remove("danger"); rendreSporulation(); }, 4000);
+    return;
+  }
+  sporulationArmee = false; boutonSporuler.classList.remove("danger");
+  const sporulations = (etat.sporulations || 0) + 1;
+  etat = nouvelEtat(etat.ancestrales + gain);
+  etat.sporulations = sporulations;
+  sauver();
+  ereAffichee = -1;
+  rendre(true);
+  annoncer(`Sporulation ! +${joli(gain)} spores ancestrales.`);
+});
+
+// ---- Luciole bonus -----------------------------------------------------
+// Apparaît au hasard toutes les 30 à 90 s, reste 10 s en se déplaçant.
+// Un clic dessus donne 20 secondes de production (au moins 20 clics, pour que ce soit utile au début).
+const LUCIOLE = { delaiMin: 30, delaiMax: 90, duree: 10, secondesDeProduction: 20, minimumEnClics: 20 };
+let luciole = null;
+
+function positionAuHasard(el) {
+  el.style.left = (10 + Math.random() * 80) + "%";
+  el.style.top = (12 + Math.random() * 60) + "%";
+}
+function programmerLuciole() {
+  const s = LUCIOLE.delaiMin + Math.random() * (LUCIOLE.delaiMax - LUCIOLE.delaiMin);
+  setTimeout(faireApparaitreLuciole, s * 1000);
+}
+function faireApparaitreLuciole() {
+  const el = document.createElement("button");
+  el.className = "luciole";
+  el.setAttribute("aria-label", "Attraper la luciole (bonus)");
+  positionAuHasard(el);
+  document.getElementById("zone").appendChild(el);
+  const vol = setInterval(() => positionAuHasard(el), 2500);
+  const fin = setTimeout(() => partir(false), LUCIOLE.duree * 1000);
+  function partir(attrapee) {
+    clearInterval(vol); clearTimeout(fin);
+    el.classList.add("part");
+    setTimeout(() => el.remove(), 600);
+    luciole = null;
+    if (!attrapee) annoncer("La luciole s'est envolée…");
+    programmerLuciole();
+  }
+  el.addEventListener("click", ev => {
+    ev.stopPropagation();
+    const secondes = effets().lucioleSec || LUCIOLE.secondesDeProduction;
+    const gain = Math.max(parSeconde() * secondes, parClic() * LUCIOLE.minimumEnClics);
+    gagner(gain);
+    annoncer(`Luciole attrapée : +${joli(gain)} spores !`);
+    partir(true);
+    rendre();
+  });
+  luciole = el;
+}
+let minuterieAnnonce;
+function annoncer(texte) {
+  const a = document.getElementById("annonce");
+  a.textContent = texte;
+  clearTimeout(minuterieAnnonce);
+  minuterieAnnonce = setTimeout(() => a.textContent = "", 4000);
+}
+
+// ---- Boucle de jeu -----------------------------------------------------
+function demarrer(donnees) {
+  charger();
+  if (donnees && donnees.etat) etat = reparer(donnees.etat); // état gardé lors d'une mise à jour en direct
+  document.getElementById("cible").addEventListener("click", cliquer);
+  rendre(true);
+  let avant = performance.now();
+  setInterval(() => {
+    const maintenant = performance.now();
+    gagner(parSeconde() * (maintenant - avant) / 1000);
+    avant = maintenant;
+    rendre(false);
+  }, 100);
+  setInterval(sauver, 5000);
+  programmerLuciole();
+  addEventListener("visibilitychange", () => { if (document.hidden) sauver(); });
+}
+window.claude?.hot?.snapshot?.(() => ({ etat }));
+window.claude?.hot?.ready ? window.claude.hot.ready(demarrer) : demarrer(window.claude?.hot?.data ?? {});
+</script>
