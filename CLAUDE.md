@@ -54,7 +54,7 @@ Projet d'apprentissage de Claude Code : on avance par petites étapes.
 - Grand écran : la page ne défile pas, seul le panneau de droite défile (onglets au-dessus).
 - Téléphone (< 900 px) : rien ne défile. Compteur, tableau (prend la place restante), grille de tuiles, onglets.
   Colonies : une page par ère (pastilles 1, 2, 3…). Améliorations : les 8 moins chères. Mutations : la prochaine de
-  chaque branche. `tuileDeuxTemps()` : 1er appui = description dans la bulle, 2e appui = achat, appui sur la bulle = fermer.
+  chaque branche. La bulle de description se pose en haut du tableau (le champignon reste visible). `tuileDeuxTemps()` : 1er appui = description dans la bulle, 2e appui = achat, appui sur la bulle = fermer.
   Les tuiles trop chères ont la classe `.indispo` (pas `disabled`, sinon on ne pourrait pas lire leur description).
 - Cartes : achetable = bord doré et fond clair, trop cher = estompé (`--verre-achetable`, `--verre-eteint`).
 - `dessinerScene()` met à jour la scène après chaque achat, pas à chaque tick. Le mouvement continu
@@ -73,7 +73,8 @@ Projet d'apprentissage de Claude Code : on avance par petites étapes.
   symbiose (mycélium doré). La mousse forme un tapis qui s'épaissit.
 
 ## Améliorations
-- Améliorations générales (`AMELIORATIONS`, une liste écrite à la main) et améliorations de colonie,
+- Améliorations générales (`AMELIORATIONS`, une liste écrite à la main, chacune avec son `icone` : une clé de `G`
+  dans `icones.js`, toutes différentes) et améliorations de colonie (icône de la colonie + pastille I/II/III),
   générées pour chaque colonie à partir de `NIVEAUX_COLONIE` (à 10, 50 et 150 exemplaires : ×2, ×2, ×3).
   `ameliorationDisponible()` décide si une amélioration est proposée.
 - Clic : une amélioration de clic par ère au moins (×2/×3 ou « le clic gagne X % de la production par seconde »,
@@ -111,8 +112,8 @@ Projet d'apprentissage de Claude Code : on avance par petites étapes.
   Ex. : 25 mousses passent de 1 à 4/s chacune, soit 100/s au total.
 
 ## Équilibrage
-- Échelle : tout est ×10 depuis la v3 (mousse : 150 spores, 1/s ; clic : 10 via `CLIC_BASE`). Pas de 0,1.
-- Simulateur (v4) : 1re Sporulation ~jour 3, Cosmos ~jour 9, 1re Fructification ~jour 20, puis une tous les ~10 jours.
+- Échelle : tout est ×10 depuis la v3 (mousse : 150 spores, 1/s ; clic : 1 via `CLIC_BASE`, « Chapeau plus large » à 100 pour le premier coup de pouce). Pas de 0,1.
+- Simulateur (v4) : 1re Sporulation ~jour 3, Cosmos ~jour 11, 1re Fructification ~jour 20, puis une tous les ~10 jours.
   `DETAIL=1 node outils/simulateur.mjs 30` affiche l'état jour par jour (pour repérer un emballement).
 - Sauvegarde actuelle : clé `mycelium-sauvegarde-v3`. Une partie v2 est reprise et convertie (`convertirV2`, spores ×10).
 

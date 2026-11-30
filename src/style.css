@@ -547,7 +547,7 @@ body[data-ere="5"] .lumiere { background:
 /* ---- Téléphone : tout tient dans l'écran, sans défiler ---------------------------------------
    En haut le compteur, puis le tableau (il prend la place qui reste), puis une grille de tuiles
    (une page par ère pour les colonies), puis les onglets. La description d'une tuile s'affiche dans
-   la bulle, posée en bas du tableau. */
+   la bulle, posée en haut du tableau (le champignon et ce qui pousse restent visibles dessous). */
 .bulle, .pages-eres { display: none; }
 @media (max-width: 899px) {
   html, body { height: 100%; overflow: hidden; }
@@ -617,19 +617,21 @@ body[data-ere="5"] .lumiere { background:
   .mutation::before { display: none; }
   .branche-finie { margin: 0; text-align: center; color: var(--sauge); font-size: .8rem; }
 
-  /* La bulle de description : en bas du tableau, au-dessus des tuiles */
+  /* La bulle de description : en haut du tableau, à la place du nom de l'ère, pour laisser voir
+     le champignon, la mousse et la souche changer quand on achète. */
   .bulle {
-    grid-row: 2; align-self: end; z-index: 8; margin: 0 0 10px; width: 100%;
-    display: flex; flex-direction: column; gap: 3px; text-align: left; cursor: pointer;
-    padding: 10px 14px; border-radius: 18px; border: 1px solid var(--bord-achetable);
+    grid-row: 2; align-self: start; z-index: 8; margin: 8px 0 0; width: 100%;
+    display: flex; flex-direction: column; gap: 2px; text-align: left; cursor: pointer;
+    padding: 8px 14px; border-radius: 18px; border: 1px solid var(--bord-achetable);
     background: var(--verre-opaque); box-shadow: 0 0 26px -8px var(--or), 0 12px 30px -10px rgba(0, 0, 0, .8);
     animation: arrivee .25s cubic-bezier(.3, 1.4, .5, 1);
   }
   .bulle[hidden] { display: none; }
-  .bulle-titre { font-family: var(--f-titre); font-size: 1.2rem; font-weight: 700; color: var(--or-vif); }
+  .appli:has(.bulle:not([hidden])) .titre-tableau { opacity: 0; }
+  .bulle-haut { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .bulle-titre { font-family: var(--f-titre); font-size: 1.1rem; font-weight: 700; color: var(--or-vif); line-height: 1.15; }
   .bulle-texte { font-size: .85rem; color: var(--brume); }
-  .bulle-bas { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .bulle-prix { font-weight: 700; color: var(--or-vif); }
+  .bulle-prix { font-weight: 700; color: var(--or-vif); white-space: nowrap; }
   .bulle-prix.cher { color: var(--ombre); }
   .bulle-aide { font-size: .72rem; color: var(--ombre); }
   .toasts { top: calc(env(safe-area-inset-top, 0px) + 56px); }

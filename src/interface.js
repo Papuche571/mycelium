@@ -16,7 +16,7 @@ import { sauver } from "./sauvegarde.js";
 import { dessinerScene, initScene, signalerAchat } from "./scene.js";
 import { initVivant } from "./vivant.js";
 import { CREDITS } from "./images.js";
-import { icone, iconeGlyphe } from "./icones.js";
+import { icone, iconeGlyphe, iconeAmeliorationColonie } from "./icones.js";
 import { sons, reveiller, appliquerReglages, reglerAmbiance } from "./sons.js";
 import { initParticules, emettre } from "./particules.js";
 
@@ -88,9 +88,9 @@ function majBulle() {
   const b = $("bulle");
   if (!choix || !mobile.matches || !$(choix.id)) { b.hidden = true; bulleAffichee = ""; return; }
   const i = choix.info();
-  const html = `<span class="bulle-titre">${i.titre}</span><span class="bulle-texte">${i.texte}</span>` +
-    `<span class="bulle-bas"><span class="bulle-prix${i.peut ? "" : " cher"}">${i.prix}</span>` +
-    `<span class="bulle-aide">${i.peut ? "Touche encore pour acheter" : "Pas encore assez"} · ici pour fermer</span></span>`;
+  const html = `<span class="bulle-haut"><span class="bulle-titre">${i.titre}</span>` +
+    `<span class="bulle-prix${i.peut ? "" : " cher"}">${i.prix}</span></span><span class="bulle-texte">${i.texte}</span>` +
+    `<span class="bulle-aide">${i.peut ? "Touche encore la tuile pour acheter" : "Pas encore assez de spores"} · touche ici pour fermer</span>`;
   if (html !== bulleAffichee) { b.innerHTML = html; bulleAffichee = html; }
   b.hidden = false;
 }
@@ -203,8 +203,7 @@ function construireAmeliorations() {
     const btn = document.createElement("button");
     btn.className = "tuile"; btn.id = "a-" + a.id;
     const b = a.colonie && BATIMENTS.find(c => c.id === a.colonie), teinte = ERES[a.ere ?? b?.ere ?? 0].teinte;
-    const pictogramme = b ? icone(b.id, ERES[b.ere].teinte)
-      : iconeGlyphe(/clic/i.test(a.desc) ? "clic" : /luciole/i.test(a.desc) ? "luciole" : "soleil", teinte);
+    const pictogramme = b ? iconeAmeliorationColonie(b.id, ERES[b.ere].teinte, a.niveau) : iconeGlyphe(a.icone, teinte);
     btn.innerHTML = `${pictogramme}<span class="nom">${a.nom}</span><span class="desc">${a.desc}</span><span class="prix">${joli(a.prix)}</span>`;
     tuileDeuxTemps(btn, () => ({ titre: a.nom, texte: a.desc, prix: joli(a.prix), peut: jeu.etat.spores.gte(a.prix) }), () => {
       if (acheterAmelioration(jeu.etat, a)) { sons.amelioration(); annoncer(`${a.nom} : ${a.desc}`); fermerBulle(); rendre(); }

@@ -29,11 +29,11 @@ describe("prix et production", () => {
     expect(parSeconde(etat).toNumber()).toBeCloseTo(100);
   });
 
-  it("un clic rapporte 10 au départ, 40 avec deux améliorations de clic", () => {
+  it("un clic rapporte 1 au départ, 4 avec deux améliorations de clic", () => {
     const etat = nouvelEtat();
-    expect(parClic(etat).toNumber()).toBe(10);
+    expect(parClic(etat).toNumber()).toBe(1);
     etat.achetees.push("chapeau", "lamelles");
-    expect(parClic(etat).toNumber()).toBe(40);
+    expect(parClic(etat).toNumber()).toBe(4);
   });
 
   it("les colonies sont de plus en plus chères et productives", () => {
@@ -104,8 +104,8 @@ describe("clics, temps et lucioles", () => {
   it("un clic critique rapporte ×10", () => {
     const etat = nouvelEtat();
     etat.mutations.push("r4"); // 5 % de critique
-    expect(cliquer(etat, 0.01).gain.toNumber()).toBe(100);
-    expect(cliquer(etat, 0.99).gain.toNumber()).toBe(10);
+    expect(cliquer(etat, 0.01).gain.toNumber()).toBe(10);
+    expect(cliquer(etat, 0.99).gain.toNumber()).toBe(1);
   });
 
   it("avancer d'une minute ajoute une minute de production", () => {

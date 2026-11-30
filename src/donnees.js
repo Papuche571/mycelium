@@ -21,7 +21,7 @@ export const ERES = [
 // Tout est ×10 par rapport aux débuts du jeu (plus de 0,1 spore/s) : la mousse produit 1/s et coûte 150.
 export const PROGRESSION = { prixBase: 150, prixRatio: 13, prodBase: 1, prodRatio: 7 };
 // Spores gagnées par clic au départ (multiplié ensuite par les améliorations).
-export const CLIC_BASE = 10;
+export const CLIC_BASE = 1;
 // Hausse du prix à chaque achat, selon l'ère de la colonie : plus raide en fin de partie.
 export const CROISSANCE_ERE = [1.15, 1.15, 1.16, 1.17, 1.18, 1.19];
 
@@ -98,25 +98,25 @@ ERES.forEach((ere, i) => {
 // Leur prix suit celui des colonies de leur ère.
 const P = rang => PROGRESSION.prixBase * Math.pow(PROGRESSION.prixRatio, rang);
 export const AMELIORATIONS = [
-  { ere: 0, id: "chapeau",   nom: "Chapeau plus large",    desc: "Clic ×2",                      prix: 1000,      effet: e => { e.multClic *= 2; } },
-  { ere: 0, id: "lamelles",  nom: "Lamelles serrées",      desc: "Clic ×2",                      prix: P(1.5) * 3, effet: e => { e.multClic *= 2; } },
-  { ere: 0, id: "doigts",    nom: "Doigts de fée",         desc: "Le clic gagne 3 % de la production par seconde", prix: P(1.8), effet: e => { e.clicBonus += 0.03; } },
-  { ere: 0, id: "eclatant",  nom: "Chapeau éclatant",      desc: "Clic ×3",                      prix: P(2.2),    effet: e => { e.multClic *= 3; } },
-  { ere: 0, id: "pluie",     nom: "Pluie d'automne",       desc: "Toutes les colonies ×2",       prix: P(2.5),    effet: e => { e.multProd *= 2; } },
-  { ere: 1, id: "symbiose",  nom: "Symbiose racinaire",    desc: "Le clic gagne 3 % de la production par seconde", prix: P(3.5), effet: e => { e.clicBonus += 0.03; } },
-  { ere: 1, id: "brume",     nom: "Brume du matin",        desc: "Toutes les colonies ×2",       prix: P(4.5),    effet: e => { e.multProd *= 2; } },
-  { ere: 1, id: "humus",     nom: "Humus profond",         desc: "Colonies du Sous-bois ×3",     prix: P(5.2),    effet: e => { e.multEre[1] *= 3; } },
-  { ere: 2, id: "galeries",  nom: "Galeries profondes",    desc: "Colonies des Symbioses ×3",    prix: P(6.5),    effet: e => { e.multEre[2] *= 3; } },
-  { ere: 2, id: "paume",     nom: "Paume mycélienne",      desc: "Le clic gagne 5 % de la production par seconde", prix: P(6.8), effet: e => { e.clicBonus += 0.05; } },
-  { ere: 2, id: "sucre",     nom: "Sucre des arbres",      desc: "Toutes les colonies ×2",       prix: P(8),      effet: e => { e.multProd *= 2; } },
-  { ere: 3, id: "royale",    nom: "Luciole royale",        desc: "Les lucioles rapportent ×3",   prix: P(9.3),    effet: e => { e.lucioleMult *= 3; } },
-  { ere: 3, id: "geants",    nom: "Main des géants",       desc: "Le clic gagne 5 % de la production par seconde", prix: P(9.8), effet: e => { e.clicBonus += 0.05; } },
-  { ere: 3, id: "millenaire",nom: "Croissance millénaire", desc: "Colonies des Géants ×3",       prix: P(10.3),   effet: e => { e.multEre[3] *= 3; } },
-  { ere: 4, id: "climat",    nom: "Climat fongique",       desc: "Colonies de la Planète ×3",    prix: P(11.5),   effet: e => { e.multEre[4] *= 3; } },
-  { ere: 4, id: "sporee",    nom: "Sporée mondiale",       desc: "Le clic gagne 5 % de la production par seconde", prix: P(12.3), effet: e => { e.clicBonus += 0.05; } },
-  { ere: 5, id: "vent",      nom: "Vent solaire",          desc: "Colonies du Cosmos ×3",        prix: P(13.5),   effet: e => { e.multEre[5] *= 3; } },
-  { ere: 5, id: "geste",     nom: "Geste cosmique",        desc: "Le clic gagne 5 % de la production par seconde", prix: P(14.2), effet: e => { e.clicBonus += 0.05; } },
-  { ere: 5, id: "big",       nom: "Grande sporulation",    desc: "Toutes les colonies ×5",       prix: P(15.3),   effet: e => { e.multProd *= 5; } },
+  { ere: 0, id: "chapeau",   icone: "chapeau", nom: "Chapeau plus large",    desc: "Clic ×2",                      prix: 100,       effet: e => { e.multClic *= 2; } },
+  { ere: 0, id: "lamelles",  icone: "lamelles", nom: "Lamelles serrées",      desc: "Clic ×2",                      prix: P(1.2),    effet: e => { e.multClic *= 2; } },
+  { ere: 0, id: "doigts",    icone: "clic", nom: "Doigts de fée",         desc: "Le clic gagne 3 % de la production par seconde", prix: P(1.8), effet: e => { e.clicBonus += 0.03; } },
+  { ere: 0, id: "eclatant",  icone: "eclat", nom: "Chapeau éclatant",      desc: "Clic ×3",                      prix: P(2.2),    effet: e => { e.multClic *= 3; } },
+  { ere: 0, id: "pluie",     icone: "goutte", nom: "Pluie d'automne",       desc: "Toutes les colonies ×2",       prix: P(2.5),    effet: e => { e.multProd *= 2; } },
+  { ere: 1, id: "symbiose",  icone: "racines", nom: "Symbiose racinaire",    desc: "Le clic gagne 3 % de la production par seconde", prix: P(3.5), effet: e => { e.clicBonus += 0.03; } },
+  { ere: 1, id: "brume",     icone: "brume", nom: "Brume du matin",        desc: "Toutes les colonies ×2",       prix: P(4.5),    effet: e => { e.multProd *= 2; } },
+  { ere: 1, id: "humus",     icone: "humus", nom: "Humus profond",         desc: "Colonies du Sous-bois ×3",     prix: P(5.2),    effet: e => { e.multEre[1] *= 3; } },
+  { ere: 2, id: "galeries",  icone: "galerie", nom: "Galeries profondes",    desc: "Colonies des Symbioses ×3",    prix: P(6.5),    effet: e => { e.multEre[2] *= 3; } },
+  { ere: 2, id: "paume",     icone: "paume", nom: "Paume mycélienne",      desc: "Le clic gagne 5 % de la production par seconde", prix: P(6.8), effet: e => { e.clicBonus += 0.05; } },
+  { ere: 2, id: "sucre",     icone: "sucre", nom: "Sucre des arbres",      desc: "Toutes les colonies ×2",       prix: P(8),      effet: e => { e.multProd *= 2; } },
+  { ere: 3, id: "royale",    icone: "couronne", nom: "Luciole royale",        desc: "Les lucioles rapportent ×3",   prix: P(9.3),    effet: e => { e.lucioleMult *= 3; } },
+  { ere: 3, id: "geants",    icone: "geant", nom: "Main des géants",       desc: "Le clic gagne 5 % de la production par seconde", prix: P(9.8), effet: e => { e.clicBonus += 0.05; } },
+  { ere: 3, id: "millenaire",icone: "sablier", nom: "Croissance millénaire", desc: "Colonies des Géants ×3",       prix: P(10.3),   effet: e => { e.multEre[3] *= 3; } },
+  { ere: 4, id: "climat",    icone: "globe", nom: "Climat fongique",       desc: "Colonies de la Planète ×3",    prix: P(11.5),   effet: e => { e.multEre[4] *= 3; } },
+  { ere: 4, id: "sporee",    icone: "vague", nom: "Sporée mondiale",       desc: "Le clic gagne 5 % de la production par seconde", prix: P(12.3), effet: e => { e.clicBonus += 0.05; } },
+  { ere: 5, id: "vent",      icone: "vent", nom: "Vent solaire",          desc: "Colonies du Cosmos ×3",        prix: P(13.5),   effet: e => { e.multEre[5] *= 3; } },
+  { ere: 5, id: "geste",     icone: "constellation", nom: "Geste cosmique",        desc: "Le clic gagne 5 % de la production par seconde", prix: P(14.2), effet: e => { e.clicBonus += 0.05; } },
+  { ere: 5, id: "big",       icone: "explosion", nom: "Grande sporulation",    desc: "Toutes les colonies ×5",       prix: P(15.3),   effet: e => { e.multProd *= 5; } },
 ];
 
 // Améliorations de colonie : chaque colonie en a 3, qui apparaissent quand on en possède assez.
@@ -128,7 +128,7 @@ export const NIVEAUX_COLONIE = [
 ];
 for (const b of BATIMENTS) {
   NIVEAUX_COLONIE.forEach((n, i) => AMELIORATIONS.push({
-    ere: b.ere, id: `${b.id}-${i + 1}`, colonie: b.id, requis: n.requis,
+    ere: b.ere, id: `${b.id}-${i + 1}`, colonie: b.id, requis: n.requis, niveau: i + 1,
     nom: `${n.nom} · ${b.nom}`, desc: `${b.nom} ×${n.fois} (débloquée à ${n.requis})`,
     prix: b.prix * Math.pow(CROISSANCE_ERE[b.ere], n.requis) * 20,
     effet: e => { e.multColonie[b.id] = (e.multColonie[b.id] ?? 1) * n.fois; },
