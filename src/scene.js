@@ -50,7 +50,7 @@ function hasard(graine) {
 }
 
 let ereAffichee = -1, photoActive = "A";
-let touffesAffichees = 0;
+let touffesAffichees = -1, hyphesAffiches = -1, soucheAffichee = -1; // -1 : premier dessin, rien ne s'anime
 const dejaVus = new Set(); // les petits champignons déjà affichés ne rejouent pas leur animation de pousse
 export function initScene() {
   const racine = document.documentElement.style;
@@ -96,7 +96,7 @@ function dessinerJardin(etat) {
       const cle = b.id + i, neuf = !dejaVus.has(cle);
       presents.add(cle);
       const cls = ["mini", derriere ? "loin" : "", lumineux ? "lumineux" : "", a.sombre ? "sombre" : "", neuf ? "neuf" : ""].join(" ");
-      (derriere ? arriere : avant).push(`<span class="${cls}" style="${style}" title="${b.nom}"></span>`);
+      (derriere ? arriere : avant).push(`<span class="${cls}" style="${style}" data-colonie="${b.id}" title="${b.nom}"></span>`);
     }
   });
   dejaVus.clear(); presents.forEach(c => dejaVus.add(c));
@@ -108,13 +108,13 @@ function dessinerJardin(etat) {
 // Les premières poussent au pied du champignon, les suivantes de plus en plus loin.
 function dessinerMousse(etat) {
   const n = nombre(etat, "mousse"), g = croissance(n);
-  const compte = n <= 14 ? n : Math.min(26, 14 + Math.floor((n - 14) / 25));
+  const compte = n <= 20 ? n : Math.min(34, 20 + Math.floor((n - 20) / 10));
   const r = hasard(1234); let s = "";
   for (let i = 0; i < compte; i++) {
-    const cote = i % 2 ? 1 : -1, ecart = 6 + i * 3.4 + r() * 4;
-    const x = Math.max(4, Math.min(96, 50 + cote * ecart));
-    const l = (11 + r() * 7) * (0.8 + 0.9 * g), neuf = i >= touffesAffichees;
-    s += `<span class="touffe${neuf ? " neuf" : ""}" style="left:${x.toFixed(1)}%;bottom:${(1 + r() * 4).toFixed(1)}%;` +
+    const cote = i % 2 ? 1 : -1, ecart = 5 + i * 2.6 + r() * 4;
+    const x = Math.max(3, Math.min(97, 50 + cote * ecart));
+    const l = (14 + r() * 8) * (0.85 + 0.8 * g), neuf = i >= touffesAffichees && touffesAffichees >= 0;
+    s += `<span class="touffe${neuf ? " neuf" : ""}" style="left:${x.toFixed(1)}%;bottom:${(3 + r() * 6).toFixed(1)}%;` +
       `width:${l.toFixed(1)}%;--pos:${(r() * 100).toFixed(0)}% ${(r() * 100).toFixed(0)}%;--clarte:${(0.95 + r() * 0.35).toFixed(2)}"></span>`;
   }
   touffesAffichees = compte;
@@ -132,26 +132,47 @@ function dessinerSouche(etat) {
   el.style.width = (40 + 14 * croissance(n)).toFixed(1) + "%";
   // Petits champignons qui colonisent la souche (un tous les 25 exemplaires).
   const r = hasard(77); let s = "";
-  const champis = Math.min(6, Math.floor(n / 25));
+  // Petits champignons sur la souche : un tous les 5 jusqu'à 25, puis un tous les 25 (10 au plus).
+  const champis = Math.min(10, n < 25 ? Math.floor(n / 5) : 5 + Math.floor((n - 25) / 25));
   for (let i = 0; i < champis; i++) {
-    s += `<span class="mini sur-souche" style="left:${(15 + r() * 70).toFixed(0)}%;bottom:${(30 + r() * 25).toFixed(0)}%;` +
+    const neuf = soucheAffichee >= 0 && i >= soucheChampis(soucheAffichee);
+    s += `<span class="mini sur-souche${neuf ? " neuf" : ""}" style="left:${(15 + r() * 60).toFixed(0)}%;bottom:${(25 + r() * 22).toFixed(0)}%;` +
       `width:${(9 + r() * 6).toFixed(0)}%;--teinte:25deg;--sens:${r() < 0.5 ? -1 : 1};--retard:${(r() * 3).toFixed(1)}s"></span>`;
   }
   document.getElementById("soucheDecor").innerHTML = s;
+  // La mousse grimpe sur la souche, achat après achat (pleine à 60).
+  el.style.setProperty("--mousse-souche", Math.min(1, n / 60).toFixed(3));
+  soucheAffichee = n;
 }
+
+const soucheChampis = n => Math.min(10, n < 25 ? Math.floor(n / 5) : 5 + Math.floor((n - 25) / 25));
 
 // Le mycélium lumineux sous le champignon : un filament de plus tous les quelques réseaux d'hyphes.
 function dessinerHyphes(etat) {
   const n = nombre(etat, "hyphes"), sym = aAchete(etat, "symbiose");
-  const compte = Math.min(28, n <= 10 ? n : 10 + Math.floor((n - 10) / 15));
+  const compte = Math.min(36, n <= 20 ? n : 20 + Math.floor((n - 20) / 10));
   const r = hasard(7); let s = "";
   for (let i = 0; i < compte; i++) {
-    const x1 = 50 + (r() - 0.5) * 100, y1 = 60 + r() * 40, cx = 50 + (r() - 0.5) * 50, cy = 30 + r() * 50;
-    s += `<path d="M${(50 + (r() - 0.5) * 6).toFixed(1)} 4 Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}" style="--retard:${(r() * 3).toFixed(2)}s"/>`;
+    // Les filaments partent du pied du champignon et s'étalent de plus en plus loin sur le sol.
+    const cote = i % 2 ? 1 : -1, portee = 12 + Math.min(i, 24) * 1.6 + r() * 8;
+    const x1 = 50 + cote * portee, y1 = 35 + r() * 60, cx = 50 + cote * portee * (0.3 + r() * 0.4), cy = 10 + r() * 70;
+    const neuf = hyphesAffiches >= 0 && i >= hyphesAffiches;
+    s += `<path pathLength="100" class="${neuf ? "neuf" : ""}" d="M${(50 + (r() - 0.5) * 6).toFixed(1)} 4 Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}" style="--retard:${(r() * 3).toFixed(2)}s"/>`;
   }
+  hyphesAffiches = compte;
   const svg = document.getElementById("hyphes");
   svg.innerHTML = s;
   svg.classList.toggle("symbiose", sym);
+}
+
+// Juste après un achat : un petit éclat sur ce qui vient de changer dans la scène.
+export function signalerAchat(id) {
+  const cible = id === "mousse" ? document.getElementById("mousses")
+    : id === "souche" ? document.getElementById("souche")
+    : id === "hyphes" ? document.getElementById("hyphes")
+    : null;
+  const els = cible ? [cible] : [...document.querySelectorAll(`.mini[data-colonie="${id}"]`)];
+  for (const el of els) { el.classList.remove("eclat"); void el.getBoundingClientRect(); el.classList.add("eclat"); }
 }
 
 export function dessinerScene(etat) {

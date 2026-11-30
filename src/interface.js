@@ -13,7 +13,7 @@ import {
 } from "./moteur.js";
 import { joli, fmt } from "./format.js";
 import { sauver } from "./sauvegarde.js";
-import { dessinerScene, initScene } from "./scene.js";
+import { dessinerScene, initScene, signalerAchat } from "./scene.js";
 import { initVivant } from "./vivant.js";
 import { CREDITS } from "./images.js";
 import { icone } from "./icones.js";
@@ -75,6 +75,17 @@ function surAchatColonie(b) {
   if (franchi) { sons.palier(); annoncer(`Palier ${franchi} : ${b.nom} produit ×${e.bonusPalier} !`); }
   else sons.achat();
   rendre();
+  dessinerScene(jeu.etat); // la scène change à chaque achat (mousse, souche, filaments…)
+  signalerAchat(b.id);
+  marquerCarte(b, apres - avant);
+}
+
+// Sur la carte achetée : le nombre rebondit et « +1 » s'envole, pour voir l'achat.
+function marquerCarte(b, combien) {
+  const carte = $("b-" + b.id); if (!carte) return;
+  carte.classList.remove("achetee"); void carte.offsetWidth; carte.classList.add("achetee");
+  const f = document.createElement("span"); f.className = "plus-un"; f.textContent = "+" + combien;
+  carte.querySelector(".droite")?.append(f); setTimeout(() => f.remove(), 900);
 }
 
 function construireColonies() {

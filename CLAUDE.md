@@ -53,8 +53,12 @@ Projet d'apprentissage de Claude Code : on avance par petites étapes.
 - `dessinerScene()` met à jour la scène après chaque achat, pas à chaque tick. Le mouvement continu
   (rayons, balancement, lucioles…) est en CSS et dans `vivant.js`, et respecte « réduire les animations ».
 - Fond : une photo par ère (`IMAGES.eres`), fondu enchaîné au changement d'ère.
-- Mousse : une touffe (morceau de la photo de mousse) de plus à chaque achat jusqu'à 14, puis une tous les 25.
-- Souche : vraie photo détourée qui brunit puis devient une vieille souche moussue (pourriture max à 200).
+- Chaque achat de colonie redessine la scène (`dessinerScene`) puis `signalerAchat()` fait briller ce qui a changé ;
+  la carte achetée rebondit avec un « +1 ».
+- Mousse : une touffe (morceau de la photo de mousse) de plus à chaque achat jusqu'à 20, puis une tous les 10. Sol nu brun dessous.
+- Souche : vraie photo détourée qui brunit, se couvre de mousse (pleine à 60) puis devient une vieille souche moussue
+  (pourriture max à 200). Un petit champignon dessus tous les 5 jusqu'à 25, puis tous les 25.
+- Réseau d'hyphes : un filament lumineux de plus par achat jusqu'à 20 (puis tous les 10), qui se dessine en apparaissant.
 - Jardin : chaque autre colonie fait pousser jusqu'à 3 petits champignons (à 1, 25 et 100 exemplaires), de plus en
   plus grands jusqu'au niveau 500, lumineux dès 100. Leur couleur vient de `ASPECT` (teinte + lueur).
 - Nouvelle colonie = ajouter son entrée dans `ASPECT` (scene.js) et une icône dans `icones.js`.

@@ -148,14 +148,14 @@ body[data-ere="5"] .lumiere { background:
   background: var(--img-mousse) center 30% / 70% auto repeat-x;
   -webkit-mask-image: radial-gradient(50% 50% at 50% 55%, #000 30%, rgba(0, 0, 0, .55) 62%, transparent 100%);
   mask-image: radial-gradient(50% 50% at 50% 55%, #000 30%, rgba(0, 0, 0, .55) 62%, transparent 100%);
-  filter: brightness(.5) saturate(.75) sepia(.25) blur(.6px);
+  filter: brightness(.38) saturate(.35) sepia(.7) hue-rotate(-12deg) blur(.6px);
 }
 /* L'air de la forêt par-dessus la scène : lumière chaude venue d'en haut à gauche, pied dans l'ombre. */
 .atmosphere {
   position: absolute; inset: -10% -20% -20%; z-index: 5; pointer-events: none;
   background:
     radial-gradient(40% 35% at 30% 20%, rgba(255, 214, 150, .16), transparent 70%),
-    radial-gradient(55% 22% at 50% 98%, rgba(16, 14, 8, .55), transparent 75%);
+    radial-gradient(55% 22% at 50% 98%, rgba(16, 14, 8, .3), transparent 75%);
 }
 .cible {
   position: absolute; left: 50%; bottom: 6%; width: 52%; aspect-ratio: 1036 / 1155; transform: translateX(-50%);
@@ -199,7 +199,7 @@ body[data-ere="5"] .lumiere { background:
   background: var(--img-mousse) center 20% / 60% auto repeat-x;
   -webkit-mask-image: radial-gradient(50% 50% at 50% 50%, #000 25%, rgba(0, 0, 0, .5) 60%, transparent 100%);
   mask-image: radial-gradient(50% 50% at 50% 50%, #000 25%, rgba(0, 0, 0, .5) 60%, transparent 100%);
-  filter: brightness(.62) saturate(.9) contrast(.9);
+  filter: brightness(.85) saturate(1.05);
   transition: opacity 1s, height 1s;
 }
 /* Ombre de contact : le champignon est posé, pas collé. */
@@ -216,10 +216,13 @@ body[data-ere="5"] .lumiere { background:
   border-radius: 50% 50% 30% 30% / 90% 90% 30% 30%;
   -webkit-mask-image: radial-gradient(50% 60% at 50% 70%, #000 40%, transparent 100%);
   mask-image: radial-gradient(50% 60% at 50% 70%, #000 40%, transparent 100%);
-  filter: brightness(calc(.6 * var(--clarte, 1))) saturate(.9) contrast(.9);
+  filter: brightness(calc(1.1 * var(--clarte, 1))) saturate(1.15) drop-shadow(0 -1px 3px rgba(200, 255, 140, .3)) drop-shadow(0 5px 4px rgba(0, 0, 0, .55));
 }
 .touffe.neuf { animation: touffe 1s cubic-bezier(.3, 1.5, .5, 1) both; }
-@keyframes touffe { from { transform: translateX(-50%) scale(0, .2); opacity: 0; } }
+@keyframes touffe {
+  from { transform: translateX(-50%) scale(0, .2); opacity: 0; }
+  60% { filter: brightness(1.6) saturate(1.3) drop-shadow(0 0 10px rgba(200, 255, 140, .9)); }
+}
 /* La souche : jeune souche qui fond vers la vieille souche pourrie, bois qui noircit. */
 .souche {
   position: absolute; left: 22%; bottom: 4%; width: 46%; aspect-ratio: 1.6;
@@ -227,6 +230,15 @@ body[data-ere="5"] .lumiere { background:
 }
 .souche .bois { position: absolute; inset: 0; background: center bottom / contain no-repeat; transition: opacity 1.2s, filter 1.2s;
   -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent 100%); mask-image: linear-gradient(180deg, #000 78%, transparent 100%); }
+.souche .mousse-souche {
+  background: var(--img-mousse) center / 120% auto;
+  -webkit-mask-image: var(--img-souche), linear-gradient(0deg, #000 calc(10% + var(--mousse-souche, 0) * 75%), transparent calc(25% + var(--mousse-souche, 0) * 75%));
+  -webkit-mask-size: contain, 100% 100%; -webkit-mask-position: center bottom; -webkit-mask-repeat: no-repeat; -webkit-mask-composite: source-in;
+  mask-image: var(--img-souche), linear-gradient(0deg, #000 calc(10% + var(--mousse-souche, 0) * 75%), transparent calc(25% + var(--mousse-souche, 0) * 75%));
+  mask-size: contain, 100% 100%; mask-position: center bottom; mask-repeat: no-repeat; mask-composite: intersect;
+  opacity: calc(.85 * clamp(0, calc(1 - (var(--pourriture, 0) - .45) * 4), 1));
+  filter: brightness(.8) saturate(1.05);
+}
 .souche::after { content: ""; position: absolute; left: 5%; right: 5%; bottom: -4%; height: 18%; z-index: -1;
   background: radial-gradient(closest-side, rgba(0, 0, 0, .6), transparent); filter: blur(5px); }
 .souche .jeune {
@@ -240,6 +252,12 @@ body[data-ere="5"] .lumiere { background:
   filter: brightness(1.05) saturate(.95) sepia(.08) drop-shadow(-2px -2px 4px rgba(255, 220, 160, .18));
 }
 .decor-souche { position: absolute; inset: 0; }
+/* Éclat juste après un achat, sur ce qui vient de changer. */
+.eclat { animation: eclat .7s ease-out; }
+.souche.eclat { animation: eclat-souche .7s ease-out; }
+@keyframes eclat { 40% { filter: brightness(1.7) drop-shadow(0 0 12px rgba(255, 230, 160, .9)); } }
+@keyframes eclat-souche { 35% { scale: 1.05; filter: brightness(1.5) drop-shadow(0 0 14px rgba(255, 210, 140, .8)); } }
+.mini.eclat { animation: eclat .7s ease-out, balance-mini 5s ease-in-out var(--retard) infinite alternate; }
 .touffe.sur-souche { position: absolute; }
 .mini.sur-souche { filter: hue-rotate(25deg) saturate(.8) brightness(.85); }
 #jardinArriere { z-index: 1; }
@@ -259,14 +277,17 @@ body[data-ere="5"] .lumiere { background:
 @keyframes pousse { from { transform: translateX(-50%) scaleX(var(--sens)) scaleY(0); opacity: 0; } }
 @keyframes balance-mini { from { rotate: -2deg; } to { rotate: 2deg; } }
 /* Mycélium lumineux sous le champignon (réseau d'hyphes) */
-.hyphes { position: absolute; left: 10%; right: 10%; bottom: -2%; width: 80%; height: 24%; z-index: 3; overflow: visible; pointer-events: none; }
+.hyphes { position: absolute; left: 0; right: 0; bottom: -4%; width: 100%; height: 22%; z-index: 6; overflow: visible; pointer-events: none; }
 .hyphes path {
-  fill: none; stroke: rgba(255, 244, 214, .7); stroke-width: .5; vector-effect: non-scaling-stroke;
-  filter: drop-shadow(0 0 3px rgba(255, 230, 170, .9));
+  fill: none; stroke: rgba(255, 246, 220, .85); stroke-width: 1.3; vector-effect: non-scaling-stroke; stroke-linecap: round;
+  filter: drop-shadow(0 0 3px rgba(255, 230, 170, .95)) drop-shadow(0 0 8px rgba(255, 220, 150, .5));
   stroke-dasharray: 3 2; animation: seve 3s linear infinite, lueur 4s ease-in-out var(--retard) infinite alternate;
 }
 .hyphes.symbiose path { stroke: rgba(255, 210, 120, .95); filter: drop-shadow(0 0 4px rgba(255, 200, 100, 1)); }
 @keyframes seve { to { stroke-dashoffset: -10; } }
+/* Un nouveau filament se dessine du pied du champignon jusqu'à son bout. */
+.hyphes path.neuf { stroke-dasharray: 100; animation: trace 1.4s ease-out both; }
+@keyframes trace { from { stroke-dashoffset: 100; stroke-width: 2.5; } to { stroke-dashoffset: 0; } }
 @keyframes lueur { from { opacity: .35; } to { opacity: 1; } }
 
 .particules { position: absolute; inset: -10%; width: 120%; height: 120%; pointer-events: none; z-index: 6; }
@@ -338,6 +359,14 @@ body[data-ere="5"] .lumiere { background:
 .colonie .nom { font-weight: 500; min-width: 0; font-size: 1rem; }
 .colonie .prod { color: var(--brume); font-size: .82rem; grid-column: 2; min-width: 0; }
 .colonie .droite { grid-row: span 2; grid-column: 3; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.colonie .droite { position: relative; }
+.colonie.achetee .nb { animation: rebond .45s cubic-bezier(.3, 1.6, .5, 1); color: var(--or-vif); }
+@keyframes rebond { 40% { transform: scale(1.35); text-shadow: 0 0 14px var(--or); } }
+.plus-un {
+  position: absolute; right: 0; top: -6px; pointer-events: none; font-weight: 700; color: var(--or-vif);
+  text-shadow: 0 0 10px var(--or); animation: plus-un .9s ease-out forwards;
+}
+@keyframes plus-un { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-26px); } }
 .colonie .nb { font-family: var(--f-titre); font-size: 1.8rem; font-weight: 700; line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
 .prix { font-weight: 600; color: var(--or-vif); font-variant-numeric: tabular-nums; white-space: nowrap; font-size: .9rem; }
 .palier { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: .75rem; color: var(--ombre); }
@@ -501,7 +530,7 @@ body[data-ere="5"] .lumiere { background:
 @media (prefers-reduced-motion: reduce) {
   .flottant { animation-duration: .01s; }
   .jauge span { transition: none; }
-  .photo, .rayons i, .brume-sol, .halo, .heros, .indice, .mini, .hyphes path, .luciole, .toast, .point { animation: none; }
+  .photo, .rayons i, .brume-sol, .halo, .heros, .indice, .mini, .hyphes path, .eclat, .plus-un, .colonie.achetee .nb, .luciole, .toast, .point { animation: none; }
   .luciole { transition: opacity .6s; }
 }
 [hidden] { display: none !important; }
