@@ -13,11 +13,9 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
-  publier:
+  # Deux étapes séparées (comme le modèle officiel) : l'archive du jeu est bien enregistrée avant la mise en ligne.
+  construire:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploiement.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -30,5 +28,12 @@ jobs:
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
+  publier:
+    needs: construire
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
       - id: deploiement
         uses: actions/deploy-pages@v4
