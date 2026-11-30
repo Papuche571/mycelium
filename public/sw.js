@@ -1,7 +1,7 @@
 // Service worker : garde le jeu en cache pour qu'il marche hors ligne une fois installé.
 // Le jeu (index.html) : on essaie le réseau d'abord (pour avoir la dernière version), sinon le cache.
 // Polices, icônes, manifeste : le cache d'abord.
-const CACHE = "mycelium-v2";
+const CACHE = "mycelium-v3";
 const BASE = ["./", "./manifest.webmanifest", "./icones/icone-180.png", "./icones/icone-192.png"];
 
 self.addEventListener("install", ev => {

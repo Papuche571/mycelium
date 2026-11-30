@@ -34,6 +34,8 @@ Projet d'apprentissage de Claude Code : on avance par petites étapes.
 ## Version installable (téléphone)
 - `public/` (copié tel quel dans `dist/`) : `manifest.webmanifest`, icônes (`icones/`, faites depuis la photo du champignon)
   et `sw.js` (service worker : jeu en cache pour jouer hors ligne). Changer `CACHE` dans `sw.js` si on change sa logique.
+- GitHub Pages (https://papuche571.github.io/mycelium/) : `npm run build:pages` (fichiers séparés, pas le fichier unique de 3 Mo
+  qui laissait l'iPhone sur une page blanche), publié par `.github/workflows/pages.yml` à chaque push sur main.
 - `main.js` n'enregistre le service worker qu'en https (ou localhost), jamais sur claude.ai ni en `file://`.
 
 ## Règles de code
