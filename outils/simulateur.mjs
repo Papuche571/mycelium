@@ -13,6 +13,7 @@ import {
   nouvelEtat, effets, colonieVisible, prodUnitaire, ereActuelle, prixDe, aAchete, parSecondeTotale, cliquer,
   avancer, acheterBatiment, acheterAmelioration, ameliorationDisponible, delaiLuciole, attraperLuciole, gainHorsLigne,
   ancestralesAGagner, sporuler, mutationDisponible, acheterMutation, primordialesAGagner, fructifier,
+  parClic, prochaineEre, passerEre,
 } from "../src/moteur.js";
 
 const JOURS = Number(process.argv[2] ?? 60);
@@ -41,6 +42,11 @@ function meilleurAchat() {
   for (const b of BATIMENTS) {
     if (!colonieVisible(etat, b)) continue;
     const n = etat.possedes[b.id] || 0;
+    if (b.clic) { // colonie de clic : on compte le gain de clic pendant le jeu actif (1 h sur 24, d'où le /24)
+      const apres = parClic({ ...etat, possedes: { ...etat.possedes, [b.id]: n + 1 } });
+      proposer(apres.sub(parClic(etat, e)).mul(CLICS_PAR_SECONDE / 24), prixDe(etat, b, e), () => acheterBatiment(etat, b, 1));
+      continue;
+    }
     const unite = prodUnitaire(etat, b, e); // palier actuel compris
     const sautPalier = PALIERS_BONUS.includes(n + 1) ? e.bonusPalier : 1;
     proposer(unite.mul((n + 1) * sautPalier - n), prixDe(etat, b, e), () => acheterBatiment(etat, b, 1));
@@ -54,6 +60,8 @@ function meilleurAchat() {
 }
 
 function acheterTantQuePossible() {
+  // L'ère suivante passe avant tout : dès qu'on peut la payer, on la prend.
+  while (prochaineEre(etat) && etat.spores.gte(prochaineEre(etat).cout)) passerEre(etat);
   for (let i = 0; i < 60; i++) {
     const m = meilleurAchat();
     if (!m || etat.spores.lt(m.prix)) return;

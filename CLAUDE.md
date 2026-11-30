@@ -11,7 +11,7 @@ Projet d'apprentissage de Claude Code : on avance par petites étapes.
 - `src/donnees.js` : ères, colonies, lignées, améliorations, mutations et réglages. Pour ajouter du contenu,
   on ajoute une entrée dans ces tableaux, pas de nouvelle logique.
 - `src/moteur.js` : les règles du jeu, en fonctions pures qui reçoivent `etat`. Pas de DOM ici.
-- `src/format.js` : affichage des nombres. `src/sauvegarde.js` : localStorage.
+- `src/format.js` : affichage des nombres (k, M, Md, T, Qa, Qi, Sx, Sp, Oc, No, Dc, puis aa…zz, puis 1e…). `src/sauvegarde.js` : localStorage.
 - `src/scene.js` : fond de l'ère, grand champignon, jardin de petits champignons, mousse, mycélium lumineux.
   `src/vivant.js` : l'animation continue (canvas du tableau : bokeh, pollen, lucioles, pétales, pluie).
   `src/interface.js` : onglets, cartes, toasts, luciole.
@@ -58,8 +58,9 @@ Projet d'apprentissage de Claude Code : on avance par petites étapes.
 - Le tableau (`.tableau`) : photo de l'ère, rayons, canvas `vivant` et champignons dans un seul cadre. La zone des
   champignons suit la hauteur du tableau (`cqh`) ; si le tableau rétrécit, la photo se recadre (« zoom »), le grand
   champignon reste entier. Derrière l'interface, la même photo très floue (`#fondFlou`).
-- Barre du haut : compteur de spores à gauche, progression vers la prochaine ère à droite (`majProchaineEre()`,
-  cachée en Cosmos) avec les monnaies de prestige.
+- Barre du haut : compteur de spores à gauche, prochaine ère à droite (`majProchaineEre()` : spores / coût, devient un
+  bouton doré quand on peut payer ; cachée en Cosmos) avec les monnaies de prestige.
+- Options : « Garder l'écran allumé » (Wake Lock, `garderEcranAllume()` dans interface.js, réglage `ecranAllume`).
 - Grand écran : la page ne défile pas, seul le panneau de droite défile (onglets au-dessus).
 - Téléphone (< 900 px) : rien ne défile. Compteur, tableau (prend la place restante), grille de tuiles, onglets.
   Colonies : une page par ère (pastilles 1, 2, 3…). Améliorations : les 8 moins chères. Mutations : la prochaine de
@@ -72,13 +73,14 @@ Projet d'apprentissage de Claude Code : on avance par petites étapes.
 - Chaque achat de colonie redessine la scène (`dessinerScene`) puis `signalerAchat()` fait briller ce qui a changé ;
   la carte achetée rebondit avec un « +1 ».
 - Mousse : une touffe (morceau de la photo de mousse) de plus à chaque achat jusqu'à 20, puis une tous les 10. Sol nu brun dessous.
-- Souche : vraie photo détourée qui brunit, se couvre de mousse (pleine à 60) puis devient une vieille souche moussue
-  (pourriture max à 200). Un petit champignon dessus tous les 5 jusqu'à 25, puis tous les 25.
+- Souches (`etatsSouches()` dans moteur.js, `SOUCHE`) : une souche dure 25 exemplaires, pourrit un peu à chaque achat
+  (photo jeune → vieille, mousse qui grimpe) avec un champignon tous les 5. À 25, une nouvelle souche pousse à côté et
+  l'ancienne devient un tas de terre, puis un tas moussu 25 plus tard. 4 emplacements, puis le cycle recommence.
 - Réseau d'hyphes : un filament lumineux de plus par achat jusqu'à 20 (puis tous les 10), qui se dessine en apparaissant.
 - Jardin : chaque autre colonie fait pousser jusqu'à 3 petits champignons (à 1, 25 et 100 exemplaires), de plus en
   plus grands jusqu'au niveau 500, lumineux dès 100. Leur couleur vient de `ASPECT` (teinte + lueur).
 - Nouvelle colonie = ajouter son entrée dans `ASPECT` (scene.js) et une icône dans `icones.js`.
-- Améliorations visibles : chapeau (champignon plus grand), lamelles (halo), pluie, brume (brouillard + pétales),
+- Améliorations visibles : chapeau (seul le chapeau grandit : `.heros::after`, variable `--chapeau`), lamelles (halo), pluie, brume (brouillard + pétales),
   symbiose (mycélium doré). La mousse forme un tapis qui s'épaissit.
 
 ## Améliorations
@@ -91,15 +93,15 @@ Projet d'apprentissage de Claude Code : on avance par petites étapes.
 
 ## Mode test
 - 5 appuis rapides sur le compteur de spores affichent « Mode test » dans Options (+1 M, ×1000, +1 h, +100 ancestrales,
-  luciole). Les spores données passent par `gagner()`, donc elles débloquent aussi les ères.
+  luciole). Les spores données passent par `gagner()` (les ères, elles, s'achètent avec le bouton du haut).
 
 ## Luciole et frénésie
 - `LUCIOLE` : délai d'apparition, durée, gain (secondes de production, minimum en clics).
 - `FRENESIE` : une luciole sur ~12 déclenche ×7 production et clic pendant 30 s.
 
 ## Ères (progression longue)
-- `ERES` : 6 ères (Sol humide → Cosmos). Une ère se débloque quand `etat.total`
-  (spores récoltées depuis la dernière Sporulation) atteint son `seuil`.
+- `ERES` : 6 ères (Sol humide → Cosmos). On passe à la suivante en la payant (`passerEre()`, bouton doré en haut quand
+  on a assez de spores) : `cout` = `COUT_ERE` (×2) × prix de sa 1re colonie. L'ère est dans `etat.ere` (0 après une Sporulation).
 - Chaque colonie et amélioration a un champ `ere` : elle n'apparaît qu'une fois l'ère débloquée.
 - Prix et production des colonies viennent de `PROGRESSION` (via leur `rang`), la hausse de prix
   par achat de `CROISSANCE_ERE` (plus forte dans les ères tardives).
@@ -113,7 +115,7 @@ Projet d'apprentissage de Claude Code : on avance par petites étapes.
 - Lignées (`LIGNEES`) : après N sporulations, une nouvelle colonie apparaît juste après une colonie existante.
 - Grande Fructification (`FRUCTIFICATION`) : après 10 sporulations en Cosmos ; remet aussi à zéro
   ancestrales et mutations, donne `floor(sqrt(ancestrales gagnées / 100))` spores primordiales (+25 % de tout chacune).
-- Hors-ligne (`HORS_LIGNE`) : 50 % de la production, 8 h max (les mutations améliorent les deux).
+- Hors-ligne (`HORS_LIGNE`) : 25 % de la production, 8 h max (les mutations améliorent les deux).
 
 ## Paliers
 - À chaque niveau de `PALIERS_BONUS` (25, 50, 100, 150, 200, 300, 400, 500), la production de chaque
@@ -121,8 +123,12 @@ Projet d'apprentissage de Claude Code : on avance par petites étapes.
   Ex. : 25 mousses passent de 1 à 4/s chacune, soit 100/s au total.
 
 ## Équilibrage
-- Échelle : tout est ×10 depuis la v3 (mousse : 150 spores, 1/s ; clic : 1 via `CLIC_BASE`, « Chapeau plus large » à 100 pour le premier coup de pouce). Pas de 0,1.
-- Simulateur (v4) : 1re Sporulation ~jour 3, Cosmos ~jour 11, 1re Fructification ~jour 20, puis une tous les ~10 jours.
+- Prix (v4) : mousse 60 (1/s), souche 960, hyphes 15 000 (`PROGRESSION` : ×16 par rang, arrondi à 2 chiffres),
+  hausse de 12 % par achat. Clic : 1 via `CLIC_BASE`, « Chapeau plus large » à 100.
+- Colonies de clic (`COLONIES_CLIC`, champ `clic`) : Lutins cueilleurs, +1 spore par clic chacun (paliers compris),
+  prix ×1,25 par achat. Elles ne produisent rien par seconde (`clicDeBase()`).
+- Simulateur (v4, ères payantes) : Sous-bois ~20 min, 1re Sporulation ~jour 2, Cosmos ~jour 15, pas encore de Fructification
+  au jour 30 (8 sporulations sur les 10 demandées).
   `DETAIL=1 node outils/simulateur.mjs 30` affiche l'état jour par jour (pour repérer un emballement).
 - Sauvegarde actuelle : clé `mycelium-sauvegarde-v3`. Une partie v2 est reprise et convertie (`convertirV2`, spores ×10).
 

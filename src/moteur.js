@@ -12,7 +12,7 @@ const D = x => new Decimal(x);
 export function nouvelEtat() {
   return {
     spores: D(0), total: D(0), totalHistorique: D(0),
-    possedes: {}, achetees: [],
+    possedes: {}, achetees: [], ere: 0,
     // Sporulation
     ancestrales: 0, ancestralesGagnees: 0, mutations: [], sporulations: 0, recordSporulations: 0,
     // Grande Fructification
@@ -20,7 +20,7 @@ export function nouvelEtat() {
     // Temps
     frenesie: 0, derniereVisite: 0,
     stats: { clics: 0, lucioles: 0, critiques: 0 },
-    reglages: { son: true, musique: true, nature: true, volume: 0.6, achat: 1 },
+    reglages: { son: true, musique: true, nature: true, volume: 0.6, achat: 1, ecranAllume: true },
   };
 }
 
@@ -38,6 +38,9 @@ export function reparer(brut) {
     "primordiales", "fructifications", "frenesie", "derniereVisite"]) {
     if (!Number.isFinite(e[cle]) || e[cle] < 0) e[cle] = 0;
   }
+  // Ère : achetée depuis la v4 ; avant, elle venait du total récolté (on la retrouve à partir du coût).
+  if (!Number.isInteger(brut?.ere)) e.ere = ereDepuisTotal(e.total);
+  e.ere = Math.max(0, Math.min(ERES.length - 1, e.ere));
   if (!e.possedes || typeof e.possedes !== "object") e.possedes = {};
   for (const id in e.possedes) if (!Number.isFinite(e.possedes[id])) e.possedes[id] = 0;
   if (!Array.isArray(e.achetees)) e.achetees = [];
@@ -58,10 +61,21 @@ export const aAchete = (etat, id) => etat.achetees.includes(id);
 export const aMute = (etat, id) => etat.mutations.includes(id);
 
 // ---- Ères et lignées -----------------------------------------------------
-export function ereActuelle(etat) {
+export const ereActuelle = etat => etat.ere;
+// Pour les anciennes sauvegardes : la dernière ère dont le total récolté dépasse la moitié du coût.
+function ereDepuisTotal(total) {
   let i = 0;
-  ERES.forEach((e, k) => { if (etat.total.gte(e.seuil)) i = k; });
+  ERES.forEach((e, k) => { if (total.gte(e.cout / 2)) i = k; });
   return i;
+}
+export const prochaineEre = etat => ERES[etat.ere + 1] ?? null;
+// Passer à l'ère suivante : on paie son coût en spores.
+export function passerEre(etat) {
+  const suivante = prochaineEre(etat);
+  if (!suivante || etat.spores.lt(suivante.cout)) return false;
+  etat.spores = etat.spores.sub(suivante.cout);
+  etat.ere++;
+  return true;
 }
 export const ligneeDebloquee = (etat, l) => etat.recordSporulations >= l.sporulations;
 const LIGNEE_PAR_ID = Object.fromEntries(LIGNEES.map(l => [l.id, l]));
@@ -93,7 +107,7 @@ export function effets(etat) {
 }
 
 // ---- Prix ------------------------------------------------------------------
-const croissanceDe = b => CROISSANCE_ERE[b.ere];
+const croissanceDe = b => b.croissance ?? CROISSANCE_ERE[b.ere];
 export function prixDe(etat, b, e = effets(etat)) {
   return D(croissanceDe(b)).pow(nombre(etat, b.id)).mul(b.prix * e.reducPrix).ceil();
 }
@@ -108,6 +122,23 @@ export function maxAchetable(etat, b, e = effets(etat)) {
   if (etat.spores.lt(p)) return 0;
   const k = etat.spores.mul(r - 1).div(p).add(1).log10().div(Math.log10(r)).floor().toNumber();
   return Math.max(1, Math.min(k, 1e6));
+}
+
+// ---- Souches (décor) --------------------------------------------------------------
+// Une souche dure 25 exemplaires : elle pourrit un peu à chaque achat et porte un champignon de plus tous les 5.
+// À 25, une nouvelle souche pousse à côté et l'ancienne devient un tas de terre, puis un tas moussu 25 plus tard.
+// 4 emplacements ; après la 4e souche, la 1re repousse et le cycle recommence.
+export const SOUCHE = { duree: 25, places: 4, champiTous: 5 };
+export function etatsSouches(n) {
+  const { duree, places, champiTous } = SOUCHE;
+  const active = Math.floor(n / duree) % places, m = n % duree, premierCycle = n < duree * places;
+  return Array.from({ length: places }, (_, j) => {
+    if (n === 0) return { etat: "vide" };
+    if (j === active) return { etat: "souche", progres: m / (duree - 1), champis: Math.floor(m / champiTous) };
+    if (premierCycle && j > active) return { etat: "vide" };
+    const age = (active - j + places) % places; // 1 = vient d'être finie
+    return { etat: age === 1 ? "tas" : "tas-mousse" };
+  });
 }
 
 // ---- Production ---------------------------------------------------------------
@@ -127,9 +158,18 @@ export function parSeconde(etat, e = effets(etat)) {
   }
   return s;
 }
+// Spores ajoutées à chaque clic par un exemplaire d'une colonie de clic (avant les multiplicateurs de clic).
+export const clicUnitaire = (etat, b, e = effets(etat)) =>
+  (b.clic ?? 0) * multPalier(etat, b.id, e) * (e.multColonie[b.id] ?? 1);
+// Clic de base : 1 spore, plus les colonies de clic.
+export function clicDeBase(etat, e = effets(etat)) {
+  let c = CLIC_BASE;
+  for (const b of BATIMENTS) if (b.clic) c += clicUnitaire(etat, b, e) * nombre(etat, b.id);
+  return c;
+}
 // Gain d'un clic normal (sans critique).
 export function parClic(etat, e = effets(etat)) {
-  return parSeconde(etat, e).mul(e.clicBonus).add(CLIC_BASE * e.multClic).mul(e.multPrestige).mul(e.multFrenesie);
+  return parSeconde(etat, e).mul(e.clicBonus).add(clicDeBase(etat, e) * e.multClic).mul(e.multPrestige).mul(e.multFrenesie);
 }
 // Production totale par seconde, clics automatiques compris (moyenne des critiques incluse).
 export function parSecondeTotale(etat, e = effets(etat)) {

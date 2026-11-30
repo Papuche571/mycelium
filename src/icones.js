@@ -20,6 +20,7 @@ const G = {
   spirale: '<path d="M12 12c0-1.5 2-1.5 2 0s-1.5 3-3.5 2.5S8 11 10 9s6-1.5 6.5 2.5S14 18 10.5 17 5 12 7 8s9-4 11 1"/>',
   galaxie: '<ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(-20 12 12)"/><circle cx="12" cy="12" r="2"/>',
   etoile: '<path d="M12 3l2.5 6 6.5.5-5 4.2 1.6 6.3L12 16.6 6.4 20l1.6-6.3-5-4.2 6.5-.5z"/>',
+  lutin: '<path d="M12 2l-5 9h10z"/><circle cx="12" cy="14" r="3"/><path d="M8 21c0-3 2-4 4-4s4 1 4 4"/><path d="M17 11l2 1"/>',
   // pour les améliorations générales
   clic: '<path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10M12 9.5a1.5 1.5 0 0 1 3 0V11M15 10.5a1.5 1.5 0 0 1 3 0V15c0 3-2 6-6 6s-5.5-2-7-5l-1-2a1.5 1.5 0 0 1 2.5-1.5L9 15"/>',
   soleil: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
@@ -48,7 +49,7 @@ const PAR_COLONIE = {
   truffiere: "truffe", fourmis: "fourmi", panellus: "champignon", lichen: "lichen", cordyceps: "hyphes",
   mycorhizes: "reseau", armillaire: "champignon", penicillium: "bulles", prototaxites: "tronc", nuages: "nuage",
   fermentation: "bulles", gaia: "planete", reacteur: "atome", panspermie: "comete", nebuleuse: "spirale",
-  galaxie: "galaxie", etoile: "etoile",
+  galaxie: "galaxie", etoile: "etoile", lutins: "lutin",
 };
 
 export function icone(id, teinte) {

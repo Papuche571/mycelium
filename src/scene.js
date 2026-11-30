@@ -2,7 +2,7 @@
 // et, autour de lui, un petit jardin de champignons féeriques qui pousse avec les colonies.
 // Redessinée après chaque achat, pas à chaque tick. L'animation continue est dans vivant.js.
 import { BATIMENTS } from "./donnees.js";
-import { ereActuelle, nombre, aAchete } from "./moteur.js";
+import { ereActuelle, nombre, aAchete, etatsSouches } from "./moteur.js";
 import { IMAGES } from "./images.js";
 import { reglerVivant } from "./vivant.js";
 
@@ -13,6 +13,7 @@ const ASPECT = {
   mousse:       { teinte: 95,  lueur: "#b8f08a", aPart: true },
   souche:       { teinte: 25,  lueur: "#ffc46b", aPart: true },
   hyphes:       { teinte: 0,   lueur: "#fff2c2" },
+  lutins:       { teinte: 350, lueur: "#ffb0c0" },
   rond:         { teinte: 300, lueur: "#ff9ad5" },
   foret:        { teinte: 60,  lueur: "#d8ff8a" },
   truffiere:    { teinte: 15,  lueur: "#ffb86b", sombre: true },
@@ -122,31 +123,43 @@ function dessinerMousse(etat) {
   document.getElementById("mousses").innerHTML = s;
 }
 
-// La souche : une vraie photo qui pourrit à chaque achat (le bois brunit et s'assombrit,
-// puis une vieille souche couverte de mousse et de polypores remplace la jeune). pourriture = 0 → 1 jusqu'au niveau 200.
+// Les souches (voir etatsSouches dans moteur.js) : la souche en cours pourrit un peu à chaque achat
+// (le bois brunit, la mousse grimpe, puis la vieille photo prend le relais) et porte un champignon tous les 5.
+// Les anciennes deviennent des tas de terre, puis des tas moussus.
+// Sur téléphone on ne voit que le milieu de la zone (~10 % à 90 %) : les souches restent près du pied du champignon.
+const PLACES_SOUCHES = [ // gauche devant, droite devant, gauche au fond, droite au fond
+  { x: 25, bas: 9, largeur: 48, z: 1 }, { x: 76, bas: 9, largeur: 44, z: 1 },
+  { x: 17, bas: 19, largeur: 32, z: 0 }, { x: 84, bas: 19, largeur: 30, z: 0 },
+];
+let souchesAffichees = []; // état précédent de chaque emplacement, pour faire briller ce qui change
 function dessinerSouche(etat) {
-  const n = nombre(etat, "souche"), el = document.getElementById("souche");
-  el.hidden = n === 0;
-  if (!n) return;
-  const pourriture = Math.min(1, Math.sqrt(n / 200));
-  el.style.setProperty("--pourriture", pourriture.toFixed(3));
-  el.style.width = (40 + 14 * croissance(n)).toFixed(1) + "%";
-  // Petits champignons qui colonisent la souche (un tous les 25 exemplaires).
-  const r = hasard(77); let s = "";
-  // Petits champignons sur la souche : un tous les 5 jusqu'à 25, puis un tous les 25 (10 au plus).
-  const champis = Math.min(10, n < 25 ? Math.floor(n / 5) : 5 + Math.floor((n - 25) / 25));
-  for (let i = 0; i < champis; i++) {
-    const neuf = soucheAffichee >= 0 && i >= soucheChampis(soucheAffichee);
-    s += `<span class="mini sur-souche${neuf ? " neuf" : ""}" style="left:${(15 + r() * 60).toFixed(0)}%;bottom:${(25 + r() * 22).toFixed(0)}%;` +
-      `width:${(9 + r() * 6).toFixed(0)}%;--teinte:25deg;--sens:${r() < 0.5 ? -1 : 1};--retard:${(r() * 3).toFixed(1)}s"></span>`;
-  }
-  document.getElementById("soucheDecor").innerHTML = s;
-  // La mousse grimpe sur la souche, achat après achat (pleine à 60).
-  el.style.setProperty("--mousse-souche", Math.min(1, n / 60).toFixed(3));
+  const n = nombre(etat, "souche"), etats = etatsSouches(n);
+  const premier = soucheAffichee < 0;
+  let html = "";
+  etats.forEach((s, j) => {
+    if (s.etat === "vide") return;
+    const p = PLACES_SOUCHES[j], avant = souchesAffichees[j];
+    const change = !premier && (!avant || avant.etat !== s.etat || avant.champis !== s.champis || avant.progres !== s.progres);
+    const style = `left:${p.x}%;bottom:${p.bas}%;width:${p.largeur}%;z-index:${p.z}`;
+    if (s.etat !== "souche") {
+      html += `<div class="tas ${s.etat}${change ? " eclat" : ""}" style="${style}"></div>`;
+      return;
+    }
+    // Pourriture 0 → 1 sur les 25 achats de cette souche.
+    const r = hasard(77 + j * 13); let champis = "";
+    for (let i = 0; i < s.champis; i++) {
+      const neuf = !premier && (!avant || avant.etat !== "souche" || i >= (avant.champis ?? 0));
+      champis += `<span class="mini sur-souche${neuf ? " neuf" : ""}" style="left:${(18 + i * 15 + r() * 6).toFixed(0)}%;bottom:${(28 + r() * 20).toFixed(0)}%;` +
+        `width:${(10 + r() * 5).toFixed(0)}%;--teinte:25deg;--sens:${r() < 0.5 ? -1 : 1};--retard:${(r() * 3).toFixed(1)}s"></span>`;
+    }
+    html += `<div class="souche active${change ? " eclat" : ""}" style="${style};--pourriture:${s.progres.toFixed(3)};--mousse-souche:${(s.progres * 0.9).toFixed(3)}">` +
+      `<span class="bois jeune"></span><span class="bois vieux"></span><span class="bois mousse-souche"></span>` +
+      `<span class="decor-souche">${champis}</span></div>`;
+  });
+  document.getElementById("souches").innerHTML = html;
+  souchesAffichees = etats;
   soucheAffichee = n;
 }
-
-const soucheChampis = n => Math.min(10, n < 25 ? Math.floor(n / 5) : 5 + Math.floor((n - 25) / 25));
 
 // Le mycélium lumineux sous le champignon : un filament de plus tous les quelques réseaux d'hyphes.
 function dessinerHyphes(etat) {
@@ -169,10 +182,11 @@ function dessinerHyphes(etat) {
 // Juste après un achat : un petit éclat sur ce qui vient de changer dans la scène.
 export function signalerAchat(id) {
   const cible = id === "mousse" ? document.getElementById("mousses")
-    : id === "souche" ? document.getElementById("souche")
     : id === "hyphes" ? document.getElementById("hyphes")
     : null;
-  const els = cible ? [cible] : [...document.querySelectorAll(`.mini[data-colonie="${id}"]`)];
+  // Les souches : dessinerSouche() a déjà marqué ce qui a changé (classe « eclat ») ; on rejoue l'éclat sur la souche en cours.
+  const els = id === "souche" ? [...document.querySelectorAll("#souches .souche.active, #souches .eclat")]
+    : cible ? [cible] : [...document.querySelectorAll(`.mini[data-colonie="${id}"]`)];
   for (const el of els) { el.classList.remove("eclat"); void el.getBoundingClientRect(); el.classList.add("eclat"); }
 }
 
@@ -185,6 +199,7 @@ export function dessinerScene(etat) {
   dessinerHyphes(etat);
   const zone = document.getElementById("zone");
   zone.classList.toggle("grand-chapeau", aAchete(etat, "chapeau"));
+  zone.classList.toggle("chapeau-eclatant", aAchete(etat, "eclatant"));
   zone.classList.toggle("lamelles", aAchete(etat, "lamelles"));
   document.body.classList.toggle("brume", aAchete(etat, "brume"));
   // La mousse : un tapis de plus en plus épais au pied du champignon.

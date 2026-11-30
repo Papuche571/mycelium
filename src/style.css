@@ -131,9 +131,17 @@ body[data-ere="5"] .lumiere { background:
 /* À droite du compteur : progression vers la prochaine ère, puis les monnaies de prestige */
 .barre-droite { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; min-width: 0; }
 .prochaine-ere {
-  width: min(250px, 44vw); display: flex; flex-direction: column; gap: 4px;
-  font-size: .8rem; color: var(--brume); text-shadow: 0 1px 6px rgba(0, 0, 0, .7);
+  width: min(250px, 44vw); display: flex; flex-direction: column; gap: 4px; text-align: left;
+  font: inherit; font-size: .8rem; color: var(--brume); text-shadow: 0 1px 6px rgba(0, 0, 0, .7);
+  background: none; border: 1px solid transparent; border-radius: 12px; padding: 4px 8px; margin: -5px -9px; cursor: default;
 }
+/* Assez de spores : la jauge devient un bouton doré qui pulse */
+.prochaine-ere.prete {
+  cursor: pointer; background: var(--verre-achetable); border-color: var(--bord-achetable);
+  animation: ere-prete 1.4s ease-in-out infinite alternate;
+}
+.prochaine-ere.prete .pe-pct { color: var(--encre); }
+@keyframes ere-prete { from { box-shadow: 0 0 0 0 transparent; } to { box-shadow: 0 0 18px -2px var(--or); } }
 .prochaine-ere[hidden] { display: none; }
 .pe-ligne { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; white-space: nowrap; }
 .pe-ligne > span:first-child { overflow: hidden; text-overflow: ellipsis; }
@@ -197,10 +205,12 @@ body[data-ere="5"] .lumiere { background:
   border: 0; padding: 0; background: none; cursor: pointer; z-index: 2;
   -webkit-tap-highlight-color: transparent; touch-action: manipulation;
 }
-.zone.grand-chapeau .cible { width: 58%; }
+/* Le champignon est une seule photo dessinée deux fois : le pied, et le chapeau par-dessus.
+   « Chapeau plus large » et « Chapeau éclatant » n'agrandissent que le chapeau (--chapeau), pas toute la scène. */
+.zone.grand-chapeau { --chapeau: 1.18; }
+.zone.grand-chapeau.chapeau-eclatant { --chapeau: 1.32; }
 .heros {
   position: absolute; inset: 0; display: block;
-  background: var(--img-champi) center bottom / contain no-repeat;
   transform-origin: 50% 100%;
   /* Étalonné sur la photo : un peu moins saturé, plus chaud, éclairé par la gauche. La lueur dorée qui pulse
      dit discrètement « touche-moi ». */
@@ -219,6 +229,15 @@ body[data-ere="5"] .lumiere { background:
 }
 .cible:hover .heros { scale: 1.025; filter: saturate(.95) brightness(1.02) sepia(.04) drop-shadow(-3px -2px 4px rgba(255, 220, 160, .3)) drop-shadow(0 0 20px rgba(255, 220, 150, .7)); }
 .heros { transition: scale .25s; }
+.heros::before, .heros::after {
+  content: ""; position: absolute; inset: 0;
+  background: var(--img-champi) center bottom / contain no-repeat;
+}
+.heros::before { clip-path: inset(38% 0 0 0); }                     /* le pied (sous le chapeau) */
+.heros::after {                                                     /* le chapeau, qui peut grandir */
+  clip-path: inset(0 0 58% 0); transform-origin: 50% 40%;
+  scale: var(--chapeau, 1); transition: scale .6s cubic-bezier(.3, 1.5, .5, 1);
+}
 /* Un petit mot tant qu'on n'a presque pas cliqué. */
 .indice {
   position: absolute; left: 50%; top: 2%; transform: translateX(-50%); z-index: 7; white-space: nowrap; pointer-events: none;
@@ -258,10 +277,11 @@ body[data-ere="5"] .lumiere { background:
   from { transform: translateX(-50%) scale(0, .2); opacity: 0; }
   60% { filter: brightness(1.6) saturate(1.3) drop-shadow(0 0 10px rgba(200, 255, 140, .9)); }
 }
-/* La souche : jeune souche qui fond vers la vieille souche pourrie, bois qui noircit. */
+/* Les souches : la souche en cours (jeune photo qui fond vers la vieille, bois qui noircit, mousse qui grimpe),
+   et les anciennes en tas de terre puis en tas moussus. Positions et tailles données par scene.js. */
+.souches { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .souche {
-  position: absolute; left: 22%; bottom: 4%; width: 46%; aspect-ratio: 1.6;
-  transform: translateX(-50%); z-index: 1; pointer-events: none; transition: width 1s;
+  position: absolute; aspect-ratio: 1.6; transform: translateX(-50%); pointer-events: none;
 }
 .souche .bois { position: absolute; inset: 0; background: center bottom / contain no-repeat; transition: opacity 1.2s, filter 1.2s;
   -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent 100%); mask-image: linear-gradient(180deg, #000 78%, transparent 100%); }
@@ -287,6 +307,21 @@ body[data-ere="5"] .lumiere { background:
   filter: brightness(1.05) saturate(.95) sepia(.08) drop-shadow(-2px -2px 4px rgba(255, 220, 160, .18));
 }
 .decor-souche { position: absolute; inset: 0; }
+/* Tas de terre (souche finie) puis tas moussu : un petit dôme au bord fondu. */
+.tas {
+  position: absolute; aspect-ratio: 2.4; transform: translateX(-50%) scale(.85); transform-origin: 50% 100%;
+  /* La photo de mousse, brunie et assombrie, donne une vraie texture de terre. */
+  background: var(--img-mousse) center / 140% auto;
+  filter: sepia(1) saturate(.55) hue-rotate(-12deg) brightness(.55) contrast(1.1) drop-shadow(0 4px 6px rgba(0, 0, 0, .5));
+  -webkit-mask-image: radial-gradient(50% 100% at 50% 100%, #000 55%, transparent 100%);
+  mask-image: radial-gradient(50% 100% at 50% 100%, #000 55%, transparent 100%);
+}
+.tas.tas-mousse {
+  background: var(--img-mousse) center / 160% auto;
+  filter: saturate(.9) brightness(.8) drop-shadow(0 4px 6px rgba(0, 0, 0, .5));
+}
+.tas.eclat { animation: eclat-tas .9s ease-out; }
+@keyframes eclat-tas { 0% { opacity: 0; translate: 0 20%; } 50% { filter: brightness(1.6) drop-shadow(0 0 12px rgba(255, 220, 150, .9)); } }
 /* Éclat juste après un achat, sur ce qui vient de changer. */
 .eclat { animation: eclat .7s ease-out; }
 .souche.eclat { animation: eclat-souche .7s ease-out; }
@@ -654,7 +689,7 @@ body[data-ere="5"] .lumiere { background:
 @media (prefers-reduced-motion: reduce) {
   .flottant { animation-duration: .01s; }
   .jauge span { transition: none; }
-  .photo, .rayons i, .brume-sol, .halo, .heros, .indice, .mini, .hyphes path, .eclat, .plus-un, .colonie.achetee .nb, .luciole, .toast, .point { animation: none; }
+  .photo, .rayons i, .brume-sol, .halo, .heros, .indice, .mini, .hyphes path, .eclat, .plus-un, .colonie.achetee .nb, .luciole, .toast, .point, .prochaine-ere { animation: none; }
   .luciole { transition: opacity .6s; }
 }
 [hidden] { display: none !important; }

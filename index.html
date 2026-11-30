@@ -34,12 +34,12 @@
       <div class="sous-compteur"><span id="parSeconde">0</span> spores/s</div>
     </div>
     <div class="barre-droite">
-      <!-- Progression vers la prochaine ère (cachée en Cosmos) -->
-      <div class="prochaine-ere" id="prochaineEre" role="progressbar" aria-valuemin="0" aria-valuemax="100" hidden>
-        <span class="pe-ligne"><span><span class="pe-label">Prochaine ère : </span><b id="peNom"></b></span><span class="pe-pct" id="pePct"></span></span>
+      <!-- Prochaine ère : jauge des spores face à son coût ; un bouton doré quand on peut la payer (caché en Cosmos) -->
+      <button class="prochaine-ere" id="prochaineEre" hidden>
+        <span class="pe-ligne"><span><span class="pe-label" id="peLabel">Prochaine ère : </span><b id="peNom"></b></span><span class="pe-pct" id="pePct"></span></span>
         <span class="jauge"><span id="peJauge"></span></span>
         <span class="pe-detail" id="peDetail"></span>
-      </div>
+      </button>
       <div class="monnaies">
         <span class="pastille ancestrale" id="pastilleAncestrales" hidden title="Spores ancestrales"><i></i><b id="nbAncestrales">0</b></span>
         <span class="pastille primordiale" id="pastillePrimordiales" hidden title="Spores primordiales"><i></i><b id="nbPrimordiales">0</b></span>
@@ -65,7 +65,8 @@
       <div class="halo" aria-hidden="true"></div>
       <svg class="hyphes" id="hyphes" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
       <div class="jardin" id="jardinArriere" aria-hidden="true"></div>
-      <div class="souche" id="souche" hidden aria-hidden="true"><span class="bois jeune"></span><span class="bois vieux"></span><span class="bois mousse-souche"></span><span class="decor-souche" id="soucheDecor"></span></div>
+      <!-- Les souches : 4 emplacements, remplis par scene.js (souche, tas de terre, tas moussu) -->
+      <div class="souches" id="souches" aria-hidden="true"></div>
       <div class="tapis-mousse" aria-hidden="true"></div>
       <button class="cible" id="cible" aria-label="Récolter des spores"><span class="heros"></span></button>
       <div class="jardin" id="mousses" aria-hidden="true"></div>
@@ -81,7 +82,7 @@
   <button class="bulle" id="bulle" hidden aria-live="polite"></button>
 
   <nav class="onglets" role="tablist" aria-label="Menus">
-    <button role="tab" id="tab-colonies" data-onglet="colonies" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 7 0 0 1 16 0z"/><path d="M10 12v7h4v-7"/></svg><span class="libelle">Colonies</span></button>
+    <button role="tab" id="tab-colonies" data-onglet="colonies" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 7 0 0 1 16 0z"/><path d="M10 12v7h4v-7"/></svg><span class="libelle">Colonies</span><span class="point" id="pointColonies" hidden></span></button>
     <button role="tab" id="tab-ameliorations" data-onglet="ameliorations" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span class="libelle">Améliorer</span><span class="point" id="pointAmeliorations" hidden></span></button>
     <button role="tab" id="tab-mutations" data-onglet="mutations" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3c0 6 8 6 8 12s-8 6-8 6M16 3c0 6-8 6-8 12"/><path d="M9 7h6M9 17h6"/></svg><span class="libelle">Mutations</span><span class="point" id="pointMutations" hidden></span></button>
     <button role="tab" id="tab-evolution" data-onglet="evolution" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 3 7-9"/><path d="M15 6h5v5"/></svg><span class="libelle">Évolution</span></button>
@@ -140,6 +141,7 @@
       <label class="option"><span>Effets sonores</span><input type="checkbox" id="optSon"></label>
       <label class="option"><span>Bruits de la forêt</span><input type="checkbox" id="optNature"></label>
       <label class="option"><span>Musique</span><input type="checkbox" id="optMusique"></label>
+      <label class="option"><span>Garder l'écran allumé pendant le jeu</span><input type="checkbox" id="optEcran"></label>
       <label class="option"><span>Volume</span><input type="range" id="optVolume" min="0" max="1" step="0.05"></label>
       <div class="entete-vue"><h2>Partie</h2></div>
       <p class="aide" id="etatSauvegarde">Partie sauvegardée automatiquement dans ce navigateur.</p>

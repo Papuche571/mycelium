@@ -5,8 +5,8 @@ export const CLE = "mycelium-sauvegarde-v3"; // v3 : tous les chiffres ×10 (les
 export const CLE_PRECEDENTE = "mycelium-sauvegarde-v2";
 
 // ---- Ères ------------------------------------------------------------------
-// Une ère se débloque quand le total de spores récoltées depuis la dernière
-// Sporulation atteint son seuil (calculé plus bas à partir du prix de sa 1re colonie).
+// On passe à l'ère suivante en l'achetant (bouton en haut de l'écran) : son coût est calculé plus bas
+// à partir du prix de sa 1re colonie. Chaque Sporulation ramène à la première ère.
 export const ERES = [
   { nom: "Sol humide", desc: "Quelques filaments dans la terre mouillée.", teinte: "#7fb069" },
   { nom: "Sous-bois",  desc: "Le champignon conquiert la forêt.", teinte: "#c9a227" },
@@ -18,12 +18,20 @@ export const ERES = [
 
 // ---- Colonies ----------------------------------------------------------------
 // Prix et production suivent une progression géométrique selon le rang de la colonie.
-// Tout est ×10 par rapport aux débuts du jeu (plus de 0,1 spore/s) : la mousse produit 1/s et coûte 150.
-export const PROGRESSION = { prixBase: 150, prixRatio: 13, prodBase: 1, prodRatio: 7 };
+// La mousse produit 1/s et coûte 60, la souche ~1 000, le réseau d'hyphes ~15 000 (prix arrondis à 2 chiffres).
+export const PROGRESSION = { prixBase: 60, prixRatio: 16, prodBase: 1, prodRatio: 7 };
+const arrondi = x => { const p = Math.pow(10, Math.floor(Math.log10(x)) - 1); return Math.round(x / p) * p; };
 // Spores gagnées par clic au départ (multiplié ensuite par les améliorations).
 export const CLIC_BASE = 1;
 // Hausse du prix à chaque achat, selon l'ère de la colonie : plus raide en fin de partie.
-export const CROISSANCE_ERE = [1.15, 1.15, 1.16, 1.17, 1.18, 1.19];
+export const CROISSANCE_ERE = [1.12, 1.12, 1.13, 1.14, 1.15, 1.16];
+
+// Colonies de clic : elles ne produisent rien toutes seules, chaque exemplaire ajoute des spores à chaque clic
+// (multipliées par les améliorations de clic et les paliers). Prix plus raide que les autres colonies.
+const COLONIES_CLIC = [
+  { ere: 0, id: "lutins", nom: "Lutins cueilleurs", desc: "Ils récoltent avec toi : +1 spore à chaque clic.",
+    rang: 2.5, prix: 50, croissance: 1.25, clic: 1 },
+];
 
 const COLONIES_DE_BASE = [
   { ere: 0, id: "mousse",       nom: "Tapis de mousse",     desc: "Garde l'humidité au pied des champignons." },
@@ -75,8 +83,9 @@ export const LIGNEES = [
 function construireColonies() {
   const { prixBase, prixRatio, prodBase, prodRatio } = PROGRESSION;
   const liste = COLONIES_DE_BASE.map((c, rang) => ({
-    ...c, rang, prix: prixBase * Math.pow(prixRatio, rang), prod: prodBase * Math.pow(prodRatio, rang),
+    ...c, rang, prix: arrondi(prixBase * Math.pow(prixRatio, rang)), prod: prodBase * Math.pow(prodRatio, rang),
   }));
+  for (const c of COLONIES_CLIC) liste.push({ ...c, prod: 0 });
   for (const l of LIGNEES) {
     const ref = liste.find(c => c.id === l.apres);
     const rang = ref.rang + 0.5; // à mi-chemin entre deux colonies, un peu plus rentable
@@ -89,9 +98,10 @@ function construireColonies() {
 }
 export const BATIMENTS = construireColonies();
 
-// Seuil de chaque ère : un dixième du prix de sa première colonie (on la voit avant de pouvoir l'acheter).
+// Coût de chaque ère : deux fois le prix de sa première colonie. On l'achète avec ses spores.
+export const COUT_ERE = 2;
 ERES.forEach((ere, i) => {
-  ere.seuil = i === 0 ? 0 : BATIMENTS.find(b => b.ere === i && !b.lignee).prix / 10;
+  ere.cout = i === 0 ? 0 : BATIMENTS.find(b => b.ere === i && !b.lignee && !b.clic).prix * COUT_ERE;
 });
 
 // ---- Améliorations (achetées avec des spores, perdues à la Sporulation) ---------
@@ -149,7 +159,8 @@ export const LUCIOLE = { delaiMin: 40, delaiMax: 120, duree: 10, secondesDeProdu
 export const FRENESIE = { chance: 0.08, mult: 7, duree: 30 };
 
 // ---- Hors-ligne --------------------------------------------------------------
-export const HORS_LIGNE = { taux: 0.5, maxHeures: 8 };
+// 25 % de la production pendant l'absence, 8 h au plus (les mutations améliorent les deux).
+export const HORS_LIGNE = { taux: 0.25, maxHeures: 8 };
 
 // ---- Sporulation (prestige 1) ------------------------------------------------------
 // Gain = (total récolté / diviseur) ^ 0,2. Exposant volontairement bas : plus haut, la partie s'emballe. Chaque spore ancestrale gagnée
@@ -175,7 +186,7 @@ export const MUTATIONS = [
 
   { branche: "croissance", id: "c1", nom: "Sol fertile",        cout: 1,     desc: "Production ×1,5",                         effet: e => { e.multProd *= 1.5; } },
   { branche: "croissance", id: "c2", nom: "Départ rapide",      cout: 5,     desc: "Chaque Sporulation commence avec 10 mousses et 5 souches", effet: e => { e.depart = true; } },
-  { branche: "croissance", id: "c3", nom: "Spores résistantes", cout: 25,    desc: "Production hors-ligne à 100 % au lieu de 50 %", effet: e => { e.horsLigneTaux = 1; } },
+  { branche: "croissance", id: "c3", nom: "Spores résistantes", cout: 25,    desc: "Production hors-ligne à 50 % au lieu de 25 %", effet: e => { e.horsLigneTaux = 0.5; } },
   { branche: "croissance", id: "c4", nom: "Paliers renforcés",  cout: 150,    desc: "Bonus de palier ×5 au lieu de ×4",       effet: e => { e.bonusPalier = 5; } },
   { branche: "croissance", id: "c5", nom: "Mémoire génétique",  cout: 1000,   desc: "Garder les améliorations après une Sporulation", effet: e => { e.garderAmeliorations = true; } },
   { branche: "croissance", id: "c6", nom: "Prix doux",          cout: 8000,   desc: "Colonies 10 % moins chères",             effet: e => { e.reducPrix *= 0.9; } },

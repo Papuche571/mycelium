@@ -7,6 +7,7 @@ import {
 import {
   nouvelEtat, nombre, aAchete, aMute, ereActuelle, effets, colonieVisible, ligneeDebloquee,
   prixDe, coutMultiple, maxAchetable, prochainPalier, prodUnitaire, parSecondeTotale, parClic,
+  clicUnitaire, prochaineEre, passerEre,
   cliquer, acheterBatiment, acheterAmelioration, ameliorationDisponible, ancestralesAGagner, sporuler,
   mutationDisponible, acheterMutation, fructificationPossible, primordialesAGagner, fructifier,
   delaiLuciole, attraperLuciole, gainHorsLigne, gagner,
@@ -24,6 +25,18 @@ import { initParticules, emettre } from "./particules.js";
 export const jeu = { etat: nouvelEtat() };
 const $ = id => document.getElementById(id);
 let onglet = "colonies";
+
+// ---- Écran allumé ------------------------------------------------------------
+// Empêche le téléphone de mettre l'écran en veille pendant qu'on joue (Wake Lock API, si le navigateur la connaît).
+let verrouEcran = null;
+async function garderEcranAllume() {
+  try {
+    const voulu = jeu.etat.reglages.ecranAllume && document.visibilityState === "visible";
+    if (!voulu) { await verrouEcran?.release(); verrouEcran = null; return; }
+    if (verrouEcran && !verrouEcran.released) return;
+    verrouEcran = await navigator.wakeLock?.request("screen") ?? null;
+  } catch { verrouEcran = null; } // refusé (batterie faible, navigateur…) : tant pis
+}
 
 // ---- Toasts ----------------------------------------------------------------
 export function annoncer(texte, ton = "") {
@@ -154,12 +167,16 @@ function construireColonies() {
   });
   marquerChoix();
 }
+// Ce que rapporte un exemplaire : des spores par seconde, ou par clic pour une colonie de clic.
+const apport = (etat, b, e) => b.clic
+  ? `+${joli(clicUnitaire(etat, b, e) * e.multClic)} par clic chacun`
+  : `+${joli(prodUnitaire(etat, b, e))}/s chacune`;
 function infoColonie(b) {
   const etat = jeu.etat, e = effets(etat), n = nombre(etat, b.id), k = quantiteVoulue(b, e), cout = coutMultiple(etat, b, k, e);
   const p = prochainPalier(etat, b.id);
   return {
     titre: `${b.nom} · ${n}`,
-    texte: `${b.desc} +${joli(prodUnitaire(etat, b, e))}/s chacune.` + (p ? ` Palier ${p} : ×${e.bonusPalier}.` : ""),
+    texte: `${b.desc} ${apport(etat, b, e)}.` + (p ? ` Palier ${p} : ×${e.bonusPalier}.` : ""),
     prix: (k > 1 ? `×${k} · ` : "") + joli(cout), peut: etat.spores.gte(cout),
   };
 }
@@ -171,7 +188,7 @@ function majColonies(e) {
     const n = nombre(etat, b.id), k = quantiteVoulue(b, e), cout = coutMultiple(etat, b, k, e);
     btn.querySelector(".nb").textContent = n;
     btn.querySelector(".prix").textContent = (k > 1 ? `×${k} · ` : "") + joli(cout);
-    btn.querySelector(".prod").textContent = `+${joli(prodUnitaire(etat, b, e))}/s chacune`;
+    btn.querySelector(".prod").textContent = apport(etat, b, e);
     indispo(btn, etat.spores.lt(cout));
     const p = prochainPalier(etat, b.id);
     const avant = [0, ...PALIERS_BONUS].filter(s => s <= n).pop();
@@ -180,18 +197,27 @@ function majColonies(e) {
   }
 }
 
-// Barre du haut : progression vers la prochaine ère, à côté du compteur de spores.
+// Barre du haut : la prochaine ère, avec ses spores face à son coût. Quand on peut la payer, c'est un bouton.
 function majProchaineEre() {
-  const etat = jeu.etat, suivante = ERES[ereActuelle(etat) + 1], bloc = $("prochaineEre");
+  const etat = jeu.etat, suivante = prochaineEre(etat), bloc = $("prochaineEre");
   bloc.hidden = !suivante;
   if (!suivante) return;
-  const pct = Math.min(100, etat.total.div(suivante.seuil).toNumber() * 100);
+  const pct = Math.min(100, etat.spores.div(suivante.cout).toNumber() * 100), prete = pct >= 100;
+  bloc.classList.toggle("prete", prete);
+  $("peLabel").textContent = prete ? "Passer à : " : "Prochaine ère : ";
   $("peNom").textContent = suivante.nom;
-  $("pePct").textContent = (pct < 10 ? pct.toFixed(1).replace(".", ",") : Math.floor(pct)) + " %";
+  $("pePct").textContent = prete ? "Go !" : (pct < 10 ? pct.toFixed(1).replace(".", ",") : Math.floor(pct)) + " %";
   $("peJauge").style.width = pct + "%";
-  $("peDetail").textContent = `${joli(etat.total)} / ${joli(suivante.seuil)} spores récoltées`;
-  bloc.setAttribute("aria-valuenow", Math.floor(pct));
-  bloc.title = `${suivante.nom} : ${suivante.desc} Se débloque à ${joli(suivante.seuil)} spores récoltées.`;
+  $("peDetail").textContent = `${joli(etat.spores)} / ${joli(suivante.cout)} spores`;
+  bloc.title = `${suivante.nom} : ${suivante.desc} Coûte ${joli(suivante.cout)} spores.`;
+  bloc.setAttribute("aria-label", prete ? `Passer à l'ère ${suivante.nom} pour ${joli(suivante.cout)} spores`
+    : `Prochaine ère : ${suivante.nom}, ${Math.floor(pct)} % de ${joli(suivante.cout)} spores`);
+}
+function surPasserEre() {
+  const suivante = prochaineEre(jeu.etat);
+  if (!suivante) return;
+  if (!passerEre(jeu.etat)) { sons.refus(); annoncer(`${suivante.nom} coûte ${joli(suivante.cout)} spores.`); return; }
+  rendre(); // rendre() voit la nouvelle ère : son, annonce, nouvelles colonies, nouveau décor
 }
 
 // ---- Améliorations -------------------------------------------------------------------
@@ -286,7 +312,7 @@ function construireEvolution() {
   const etat = jeu.etat, ere = ereActuelle(etat);
   $("eres").innerHTML = ERES.map((e, i) => `<li class="${i > ere ? "verrouillee" : ""}" style="--puce:${e.teinte}">
     <span>${i <= ere ? e.nom : "???"}<small>${i <= ere ? e.desc : "À découvrir"}</small></span>
-    <span class="etat-ligne">${i < ere ? "Traversée" : i === ere ? "En cours" : joli(e.seuil)}</span></li>`).join("");
+    <span class="etat-ligne">${i < ere ? "Traversée" : i === ere ? "En cours" : joli(e.cout) + " spores"}</span></li>`).join("");
   $("lignees").innerHTML = LIGNEES.map(l => {
     const ok = ligneeDebloquee(etat, l);
     return `<li class="${ok ? "" : "verrouillee"}" style="--puce:${ok ? "var(--rose)" : "var(--ombre)"}">
@@ -334,6 +360,7 @@ export function rendre() {
   $("frenesie").hidden = !(etat.frenesie > 0);
   $("zone").classList.toggle("en-frenesie", etat.frenesie > 0);
   $("frenesieReste").textContent = Math.ceil(etat.frenesie);
+  $("pointColonies").hidden = !BATIMENTS.some(b => colonieVisible(etat, b) && etat.spores.gte(prixDe(etat, b, e)));
   $("pointAmeliorations").hidden = !ameliorationsVisibles(etat).some(a => etat.spores.gte(a.prix));
   $("pointMutations").hidden = !(MUTATIONS.some(m => mutationDisponible(etat, m) && etat.ancestrales >= m.cout) || ancestralesAGagner(etat) >= Math.max(1, etat.ancestralesGagnees));
   if (onglet === "colonies") majColonies(e);
@@ -442,10 +469,16 @@ export function brancherInterface() {
     reveiller(); appliquerReglages(etat().reglages);
   };
   for (const id of ["optSon", "optNature", "optMusique", "optVolume"]) $(id).addEventListener("input", majSon);
+  $("optEcran").checked = r.ecranAllume;
+  $("optEcran").addEventListener("input", () => { etat().reglages.ecranAllume = $("optEcran").checked; garderEcranAllume(); });
+  document.addEventListener("visibilitychange", garderEcranAllume); // le verrou saute quand l'appli passe en arrière-plan
+  addEventListener("pointerdown", garderEcranAllume, { once: true }); // certains navigateurs le veulent après un geste
+  garderEcranAllume();
   $("fermerHorsLigne").addEventListener("click", () => { $("modaleHorsLigne").hidden = true; sons.attraper(); });
 
   brancherTriche();
   $("bulle").addEventListener("click", fermerBulle);
+  $("prochaineEre").addEventListener("click", surPasserEre);
   mobile.addEventListener("change", () => { fermerBulle(); signature = ""; rendre(); });
   programmerLuciole();
 }

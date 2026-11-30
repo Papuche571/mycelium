@@ -5,7 +5,7 @@ import {
   nouvelEtat, reparer, prixDe, coutMultiple, maxAchetable, parSeconde, parClic, ereActuelle,
   ancestralesAGagner, acheterBatiment, acheterAmelioration, sporuler, gagner, cliquer, avancer,
   acheterMutation, mutationDisponible, colonieVisible, gainHorsLigne, attraperLuciole,
-  fructificationPossible, fructifier, ameliorationDisponible, convertirV2,
+  fructificationPossible, fructifier, ameliorationDisponible, convertirV2, passerEre, etatsSouches,
 } from "../src/moteur.js";
 import { joli } from "../src/format.js";
 
@@ -14,11 +14,13 @@ const mut = id => MUTATIONS.find(m => m.id === id);
 const mousse = col("mousse"), souche = col("souche");
 
 describe("prix et production", () => {
-  it("le prix monte de 15 % à chaque achat", () => {
+  it("le prix monte de 12 % à chaque achat (mousse à 60, souche ~1 000, hyphes 15 000)", () => {
     const etat = nouvelEtat();
-    expect(prixDe(etat, mousse).toNumber()).toBe(150);
+    expect(prixDe(etat, mousse).toNumber()).toBe(60);
+    expect(prixDe(etat, col("souche")).toNumber()).toBe(960);
+    expect(prixDe(etat, col("hyphes")).toNumber()).toBe(15000);
     etat.possedes.mousse = 1;
-    expect(prixDe(etat, mousse).toNumber()).toBe(Math.ceil(150 * 1.15));
+    expect(prixDe(etat, mousse).toNumber()).toBe(Math.ceil(60 * 1.12));
   });
 
   it("le palier 25 multiplie la production par 4", () => {
@@ -37,7 +39,7 @@ describe("prix et production", () => {
   });
 
   it("les colonies sont de plus en plus chères et productives", () => {
-    const debut = BATIMENTS.filter(b => !b.lignee);
+    const debut = BATIMENTS.filter(b => !b.lignee && !b.clic);
     for (let i = 1; i < debut.length; i++) {
       expect(debut[i].prix).toBeGreaterThan(debut[i - 1].prix);
       expect(debut[i].prod).toBeGreaterThan(debut[i - 1].prod);
@@ -65,7 +67,7 @@ describe("achats", () => {
   it("acheter 10 d'un coup coûte la somme des 10 prix", () => {
     const etat = nouvelEtat();
     let somme = 0;
-    for (let i = 0; i < 10; i++) somme += Math.ceil(150 * Math.pow(1.15, i));
+    for (let i = 0; i < 10; i++) somme += Math.ceil(60 * Math.pow(1.12, i));
     expect(coutMultiple(etat, mousse, 10).toNumber()).toBeGreaterThanOrEqual(somme - 10);
     expect(coutMultiple(etat, mousse, 10).toNumber()).toBeLessThanOrEqual(somme + 10);
   });
@@ -101,6 +103,19 @@ describe("clics, temps et lucioles", () => {
     etat.achetees.push("doigts");
     expect(parClic(etat).sub(avant).toNumber()).toBeCloseTo(parSeconde(etat).toNumber() * 0.03, 5);
   });
+  it("les Lutins cueilleurs ajoutent 1 spore par clic chacun, ×4 au palier 25", () => {
+    const etat = nouvelEtat(), lutins = col("lutins");
+    expect(parSeconde(etat).toNumber()).toBe(0);
+    etat.possedes.lutins = 3;
+    expect(parClic(etat).toNumber()).toBe(4);
+    expect(parSeconde(etat).toNumber()).toBe(0); // ils ne produisent rien tout seuls
+    etat.possedes.lutins = 25;
+    expect(parClic(etat).toNumber()).toBe(1 + 25 * 4);
+    etat.achetees.push("chapeau"); // Clic ×2
+    expect(parClic(etat).toNumber()).toBe((1 + 25 * 4) * 2);
+    expect(prixDe(etat, lutins).toNumber()).toBe(Math.ceil(50 * Math.pow(1.25, 25)));
+  });
+
   it("un clic critique rapporte ×10", () => {
     const etat = nouvelEtat();
     etat.mutations.push("r4"); // 5 % de critique
@@ -126,21 +141,40 @@ describe("clics, temps et lucioles", () => {
     expect(etat.frenesie).toBe(0);
   });
 
-  it("le hors-ligne donne 50 % de la production, plafonné à 8 h", () => {
+  it("le hors-ligne donne 25 % de la production, plafonné à 8 h", () => {
     const etat = nouvelEtat();
     etat.possedes.souche = 1;
     const { secondes, gain } = gainHorsLigne(etat, 24 * 3600);
     expect(secondes).toBe(8 * 3600);
-    expect(gain.toNumber()).toBeCloseTo(8 * 3600 * 0.5 * parSeconde(etat).toNumber());
+    expect(gain.toNumber()).toBeCloseTo(8 * 3600 * 0.25 * parSeconde(etat).toNumber());
   });
 });
 
 describe("ères et sporulation", () => {
-  it("les ères se débloquent avec le total récolté", () => {
+  it("on passe à l'ère suivante en payant son coût", () => {
     const etat = nouvelEtat();
     expect(ereActuelle(etat)).toBe(0);
-    gagner(etat, ERES[1].seuil);
+    gagner(etat, ERES[1].cout - 1);
+    expect(passerEre(etat)).toBe(false);
+    expect(ereActuelle(etat)).toBe(0);
+    gagner(etat, 1);
+    expect(passerEre(etat)).toBe(true);
     expect(ereActuelle(etat)).toBe(1);
+    expect(etat.spores.toNumber()).toBe(0);
+    expect(etat.total.toNumber()).toBe(ERES[1].cout); // le total récolté ne baisse pas
+  });
+
+  it("la Sporulation ramène à la première ère", () => {
+    const etat = nouvelEtat();
+    etat.ere = 3;
+    gagner(etat, SPORULATION.seuil * 10);
+    expect(sporuler(etat).ere).toBe(0);
+  });
+
+  it("une ancienne sauvegarde sans ère retrouve son ère à partir du total récolté", () => {
+    expect(reparer({ total: 1 }).ere).toBe(0);
+    expect(reparer({ total: ERES[2].cout }).ere).toBe(2);
+    expect(reparer({ total: 0, ere: 4 }).ere).toBe(4);
   });
 
   it("la sporulation garde les ancestrales et remet le reste à zéro", () => {
@@ -198,7 +232,7 @@ describe("lignées et Grande Fructification", () => {
     const l = LIGNEES[0];
     const colonie = col(l.colonie.id);
     const etat = nouvelEtat();
-    etat.total = new Decimal("1e40");
+    etat.ere = 5;
     expect(colonieVisible(etat, colonie)).toBe(false);
     etat.recordSporulations = l.sporulations;
     expect(colonieVisible(etat, colonie)).toBe(true);
@@ -208,7 +242,7 @@ describe("lignées et Grande Fructification", () => {
     const etat = nouvelEtat();
     etat.sporulations = FRUCTIFICATION.sporulationsMin;
     etat.recordSporulations = 60;
-    etat.total = new Decimal("1e60");
+    etat.ere = 5;
     etat.ancestralesGagnees = FRUCTIFICATION.diviseur * 16;
     expect(fructificationPossible(etat)).toBe(true);
     const suivant = fructifier(etat);
@@ -246,14 +280,38 @@ describe("réparation des sauvegardes", () => {
   });
 });
 
+describe("souches du décor", () => {
+  const etats = n => etatsSouches(n).map(s => s.etat).join(" ");
+  it("une souche par tranche de 25, l'ancienne devient un tas de terre puis un tas moussu", () => {
+    expect(etats(0)).toBe("vide vide vide vide");
+    expect(etats(12)).toBe("souche vide vide vide");
+    expect(etatsSouches(12)[0].champis).toBe(2);
+    expect(etats(25)).toBe("tas souche vide vide");
+    expect(etatsSouches(25)[1]).toEqual({ etat: "souche", progres: 0, champis: 0 });
+    expect(etats(50)).toBe("tas-mousse tas souche vide");
+    expect(etats(99)).toBe("tas-mousse tas-mousse tas souche");
+    expect(etatsSouches(99)[3].champis).toBe(4);
+  });
+  it("après la 4e souche, la 1re repousse et le cycle recommence", () => {
+    expect(etats(100)).toBe("souche tas-mousse tas-mousse tas");
+    expect(etats(125)).toBe("tas souche tas-mousse tas-mousse");
+  });
+});
+
 describe("affichage des nombres", () => {
   it("formate en français avec les unités", () => {
     expect(joli(12)).toBe("12");
     expect(joli(1500)).toBe("1,5 k");
     expect(joli(2.5e9)).toBe("2,5 Md");
-    expect(joli(3.2e21)).toBe("3,2e21");
+    expect(joli(7.8e12)).toBe("7,8 T");
+    expect(joli(1e15)).toBe("1 Qa");
+    expect(joli(4.2e18)).toBe("4,2 Qi");
+    expect(joli(3.2e21)).toBe("3,2 Sx");
+    expect(joli(new Decimal("5e35"))).toBe("500 Dc");
+    expect(joli(new Decimal("1e36"))).toBe("1 aa");
+    expect(joli(new Decimal("2e39"))).toBe("2 ab");
     expect(joli(NaN)).toBe("0");
-    expect(joli(new Decimal("4.56e1234"))).toBe("4,5e1234");
+    expect(joli(new Decimal("4.56e3000"))).toBe("4,5e3000");
   });
 });
 
