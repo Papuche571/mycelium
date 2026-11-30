@@ -13,13 +13,13 @@ Projet d'apprentissage de Claude Code : on avance par petites étapes.
 - `src/moteur.js` : les règles du jeu, en fonctions pures qui reçoivent `etat`. Pas de DOM ici.
 - `src/format.js` : affichage des nombres. `src/sauvegarde.js` : localStorage.
 - `src/scene.js` : fond de l'ère, grand champignon, jardin de petits champignons, mousse, mycélium lumineux.
-  `src/vivant.js` : l'animation continue (canvas plein écran : bokeh, pollen, lucioles, pétales, pluie).
+  `src/vivant.js` : l'animation continue (canvas du tableau : bokeh, pollen, lucioles, pétales, pluie).
   `src/interface.js` : onglets, cartes, toasts, luciole.
 - `src/images.js` + `src/images/*.webp` : les photos et leurs crédits. Uniquement des images du domaine public
   ou CC0 (vérifier la licence sur Wikimedia Commons), préparées avec `outils/preparer-images.py`.
 - `src/icones.js` : pastilles des colonies. `src/sons.js` : sons synthétisés (Web Audio, aucun fichier) : effets,
   bruits de la forêt (vent, oiseaux ; grillons et chouette dans les ères 5-6) et musique mystique (ré dorien).
-  `src/particules.js` : spores lumineuses au clic (canvas). `src/main.js` : démarrage.
+  `src/particules.js` : spores lumineuses au clic (canvas, sprites pré-dessinés : jamais de `shadowBlur`, trop lent). `src/main.js` : démarrage.
 - `tests/` : tests Vitest du moteur. `outils/verifier-page.mjs` : vérification dans un navigateur.
 - `outils/simulateur.mjs` : un joueur automatique (1 h par jour + hors-ligne) pour vérifier l'équilibrage :
   `node outils/simulateur.mjs 30` affiche le jour de chaque étape. À relancer après tout changement de chiffres.
@@ -48,6 +48,9 @@ Projet d'apprentissage de Claude Code : on avance par petites étapes.
 - Intégration dans la photo : fond légèrement flou (profondeur de champ), sol de mousse aux bords fondus (`.sol`),
   objets étalonnés (moins saturés, plus chauds), rai de lumière (`.halo`) et voile `.atmosphere` par-dessus.
   Le champignon pulse doucement d'une lueur dorée pour montrer qu'on peut cliquer.
+- Le tableau (`.tableau`) : photo de l'ère, rayons, canvas `vivant` et champignons dans un seul cadre. La zone des
+  champignons suit la hauteur du tableau (`cqh`) ; si le tableau rétrécit, la photo se recadre (« zoom »), le grand
+  champignon reste entier. Derrière l'interface, la même photo très floue (`#fondFlou`).
 - Grand écran : la page ne défile pas, seul le panneau de droite défile (onglets au-dessus). Téléphone : barres opaques.
 - Cartes : achetable = bord doré et fond clair, trop cher = estompé (`--verre-achetable`, `--verre-eteint`).
 - `dessinerScene()` met à jour la scène après chaque achat, pas à chaque tick. Le mouvement continu
@@ -69,6 +72,8 @@ Projet d'apprentissage de Claude Code : on avance par petites étapes.
 - Améliorations générales (`AMELIORATIONS`, une liste écrite à la main) et améliorations de colonie,
   générées pour chaque colonie à partir de `NIVEAUX_COLONIE` (à 10, 50 et 150 exemplaires : ×2, ×2, ×3).
   `ameliorationDisponible()` décide si une amélioration est proposée.
+- Clic : une amélioration de clic par ère au moins (×2/×3 ou « le clic gagne X % de la production par seconde »,
+  `clicBonus`, ~26 % au total), pour que cliquer reste utile tout au long de la partie.
 
 ## Mode test
 - 5 appuis rapides sur le compteur de spores affichent « Mode test » dans Options (+1 M, ×1000, +1 h, +100 ancestrales,
@@ -103,7 +108,7 @@ Projet d'apprentissage de Claude Code : on avance par petites étapes.
 
 ## Équilibrage
 - Échelle : tout est ×10 depuis la v3 (mousse : 150 spores, 1/s ; clic : 10 via `CLIC_BASE`). Pas de 0,1.
-- Simulateur (v4) : 1re Sporulation ~jour 3, Cosmos ~jour 9, 1re Fructification ~jour 26, puis une tous les ~10 jours.
+- Simulateur (v4) : 1re Sporulation ~jour 3, Cosmos ~jour 9, 1re Fructification ~jour 20, puis une tous les ~10 jours.
   `DETAIL=1 node outils/simulateur.mjs 30` affiche l'état jour par jour (pour repérer un emballement).
 - Sauvegarde actuelle : clé `mycelium-sauvegarde-v3`. Une partie v2 est reprise et convertie (`convertirV2`, spores ×10).
 

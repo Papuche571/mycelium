@@ -41,10 +41,20 @@ h2 { font-size: 1.45rem; letter-spacing: .01em; color: var(--or-vif); font-style
 h3 { font-size: 1.35rem; }
 :focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
 
-/* ---- Décor : photo de l'ère, rayons de soleil, voile doré ------------------ */
+/* ---- Décor : derrière l'interface, la photo de l'ère très floue (ambiance seulement) ---- */
 .decor { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.fond-flou {
+  position: absolute; inset: -8%; background: center / cover; transition: background-image 2s;
+  filter: blur(34px) brightness(.38) saturate(.9);
+}
+/* ---- Le tableau : photo de l'ère, rayons, lumière et animation, dans le même cadre que les champignons ---- */
+.tableau {
+  position: relative; overflow: hidden; isolation: isolate; container-type: size;
+  margin-inline: -16px; height: min(62svh, 560px); min-height: 320px;
+  border-bottom: 1px solid var(--filet); background: var(--nuit);
+}
 .photo {
-  position: absolute; inset: -4%; background-size: cover; background-position: center 60%;
+  position: absolute; inset: -4%; background-size: cover; background-position: center 72%;
   opacity: 0; transition: opacity 2.5s ease;
   filter: saturate(1.08) brightness(.78) contrast(1.04) blur(1.6px);
   animation: respiration 48s ease-in-out infinite alternate;
@@ -88,7 +98,7 @@ body[data-ere="4"] .rayons, body[data-ere="5"] .rayons { opacity: .25; }
 body[data-ere="5"] .lumiere { background:
     radial-gradient(60% 50% at 50% 30%, rgba(190, 160, 255, .18), transparent 70%),
     radial-gradient(120% 90% at 50% 45%, transparent 45%, rgba(6, 4, 12, .75) 100%); }
-.vivant { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+.vivant { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
 
 /* ---- Structure ------------------------------------------------------------ */
 .appli {
@@ -124,14 +134,21 @@ body[data-ere="5"] .lumiere { background:
 .pastille.primordiale i { background: radial-gradient(circle at 35% 35%, #f2ecff, var(--lilas)); box-shadow: 0 0 10px var(--lilas); }
 
 /* ---- Scène : le grand champignon et son jardin ------------------------------ */
-.scene-zone { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.titre-tableau {
+  position: absolute; top: 12px; left: 0; right: 0; z-index: 7; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
 .ere-courante {
   font-family: var(--f-titre); font-weight: 600; font-style: italic; font-size: 1.05rem; letter-spacing: .02em;
   padding: 3px 16px; border-radius: 999px; color: var(--encre);
   background: var(--verre); border: 1px solid var(--filet); backdrop-filter: var(--flou); -webkit-backdrop-filter: var(--flou);
   box-shadow: 0 0 18px -6px var(--teinte-ere, var(--or));
 }
-.zone { position: relative; width: min(520px, 100%, 44svh * 1.15); aspect-ratio: 1.15; }
+.zone {
+  position: absolute; left: 50%; bottom: 1%; z-index: 2; translate: -50% 0;
+  /* Taille réglée sur la hauteur du tableau ; si le tableau est étroit, on recadre les bords (le champignon reste entier). */
+  height: min(74cqh, 135cqw / 1.15); aspect-ratio: 1.15;
+}
 .halo {
   /* Un rai de soleil qui tombe en biais sur le champignon, comme les rayons de la photo. */
   position: absolute; left: 50%; top: -30%; width: 46%; height: 125%; transform: translateX(-30%) rotate(-24deg);
@@ -512,8 +529,8 @@ body[data-ere="5"] .lumiere { background:
     column-gap: 36px; row-gap: 12px; padding-bottom: 0;
   }
   .barre { grid-column: 1; grid-row: 1; position: static; margin: 0; padding: 18px 0 0; background: none; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
-  .scene-zone { grid-column: 1; grid-row: 2; min-height: 0; justify-content: flex-start; }
-  .zone { width: min(640px, 100%, (100svh - 190px) * 1.15); margin-top: auto; margin-bottom: 2svh; }
+  .tableau { grid-column: 1; grid-row: 2; height: auto; min-height: 0; margin: 0 0 18px; border-radius: 28px;
+    border: 1px solid var(--filet); box-shadow: 0 30px 70px -30px rgba(0, 0, 0, .8); }
   .onglets {
     position: static; grid-column: 2; grid-row: 1; align-self: end;
     border: 1px solid var(--filet); border-radius: 999px; padding: 5px; background: var(--verre-fort);

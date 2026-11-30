@@ -94,6 +94,13 @@ describe("achats", () => {
 });
 
 describe("clics, temps et lucioles", () => {
+  it("« Doigts de fée » ajoute 3 % de la production par seconde à chaque clic", () => {
+    const etat = nouvelEtat();
+    etat.possedes.mousse = 10; // 10/s
+    const avant = parClic(etat);
+    etat.achetees.push("doigts");
+    expect(parClic(etat).sub(avant).toNumber()).toBeCloseTo(parSeconde(etat).toNumber() * 0.03, 5);
+  });
   it("un clic critique rapporte ×10", () => {
     const etat = nouvelEtat();
     etat.mutations.push("r4"); // 5 % de critique

@@ -6,12 +6,25 @@ export function initParticules(el) {
   canvas = el; ctx2d = canvas.getContext("2d");
   const ajuster = () => {
     const r = canvas.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
-    canvas.width = r.width * dpr; canvas.height = r.height * dpr; ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+    canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr); ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
   };
   ajuster(); new ResizeObserver(ajuster).observe(canvas);
 }
 
 const TEINTES = ["255,228,150", "255,246,220", "255,200,215", "220,240,190"];
+// Chaque couleur est dessinée une seule fois en petite image floue (« sprite »), puis copiée :
+// beaucoup plus rapide que shadowBlur, qui faisait ramer le jeu quand 30 spores partaient d'un coup.
+const sprites = new Map();
+function sprite(couleur) {
+  if (!sprites.has(couleur)) {
+    const c = document.createElement("canvas"); c.width = c.height = 32;
+    const g = c.getContext("2d"), d = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    d.addColorStop(0, `rgba(${couleur},1)`); d.addColorStop(0.25, `rgba(${couleur},.9)`);
+    d.addColorStop(0.5, `rgba(${couleur},.3)`); d.addColorStop(1, `rgba(${couleur},0)`);
+    g.fillStyle = d; g.fillRect(0, 0, 32, 32); sprites.set(couleur, c);
+  }
+  return sprites.get(couleur);
+}
 export function emettre(x, y, { nombre = 8, couleur = null, vitesse = 1 } = {}) {
   if (!ctx2d || reduit) return;
   for (let i = 0; i < nombre; i++) {
@@ -28,11 +41,11 @@ function dessiner() {
   ctx2d.globalCompositeOperation = "lighter";
   for (const p of parts) {
     p.x += p.vx; p.y += p.vy; p.vy += 0.02; p.vx *= 0.99; p.vie -= 0.018;
-    ctx2d.beginPath();
-    ctx2d.fillStyle = `rgba(${p.couleur},${Math.max(0, p.vie)})`;
-    ctx2d.shadowColor = `rgba(${p.couleur},0.8)`; ctx2d.shadowBlur = 8;
-    ctx2d.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx2d.fill();
+    const t = p.r * 5;
+    ctx2d.globalAlpha = Math.max(0, p.vie);
+    ctx2d.drawImage(sprite(p.couleur), p.x - t / 2, p.y - t / 2, t, t);
   }
+  ctx2d.globalAlpha = 1;
   parts = parts.filter(p => p.vie > 0);
   animation = parts.length ? requestAnimationFrame(dessiner) : null;
 }

@@ -1,4 +1,4 @@
-// La forêt qui respire : un canvas plein écran derrière l'interface.
+// La forêt qui respire : un canvas qui couvre le tableau de la scène, sous les champignons.
 // Taches de lumière floues (bokeh), pollen qui flotte, lucioles qui clignotent, pétales qui tombent,
 // pluie. La quantité et les couleurs suivent les colonies achetées (voir reglerVivant).
 const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -13,11 +13,12 @@ const choisir = t => t[Math.floor(Math.random() * t.length)];
 export function initVivant(el) {
   canvas = el; ctx = canvas.getContext("2d");
   const ajuster = () => {
-    dpr = Math.min(2, devicePixelRatio || 1); l = innerWidth; h = innerHeight;
-    canvas.width = l * dpr; canvas.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // Le canvas remplit le tableau de la scène : on suit sa taille, pas celle de la fenêtre.
+    dpr = Math.min(1.5, devicePixelRatio || 1); l = canvas.clientWidth; h = canvas.clientHeight;
+    canvas.width = Math.round(l * dpr); canvas.height = Math.round(h * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (reduit) dessinerFixe();
   };
-  addEventListener("resize", ajuster); ajuster();
+  new ResizeObserver(ajuster).observe(canvas); ajuster();
   bokeh = Array.from({ length: 14 }, nouveauBokeh);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) demarrer(); });
   demarrer();

@@ -3,14 +3,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Jost:wght@400;500;600&display=swap">
 
-<div class="decor" aria-hidden="true">
-  <div class="photo" id="photoA"></div>
-  <div class="photo" id="photoB"></div>
-  <div class="rayons"><i></i><i></i><i></i><i></i></div>
-  <div class="lumiere"></div>
-  <div class="brume-sol"></div>
-</div>
-<canvas class="vivant" id="vivant" aria-hidden="true"></canvas>
+<!-- Derrière l'interface : la même photo, très floue et sombre (simple ambiance). -->
+<div class="decor" aria-hidden="true"><div class="fond-flou" id="fondFlou"></div></div>
 
 <div class="appli">
   <header class="barre">
@@ -24,9 +18,19 @@
     </div>
   </header>
 
-  <section class="scene-zone" aria-label="Récolte">
-    <div class="ere-courante" id="ereCourante">Sol humide</div>
-    <div class="par-clic"><span id="parClic">1</span> par clic</div>
+  <section class="scene-zone tableau" aria-label="Récolte">
+    <!-- Le tableau : photo de l'ère, lumière, animation et champignons dans un seul cadre.
+         Quand il rétrécit, on recadre la photo (on « zoome ») autour des champignons. -->
+    <div class="photo" id="photoA" aria-hidden="true"></div>
+    <div class="photo" id="photoB" aria-hidden="true"></div>
+    <div class="rayons" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="lumiere" aria-hidden="true"></div>
+    <div class="brume-sol" aria-hidden="true"></div>
+    <canvas class="vivant" id="vivant" aria-hidden="true"></canvas>
+    <div class="titre-tableau">
+      <div class="ere-courante" id="ereCourante">Sol humide</div>
+      <div class="par-clic"><span id="parClic">1</span> par clic</div>
+    </div>
     <div class="zone" id="zone">
       <div class="sol" aria-hidden="true"></div>
       <div class="halo" aria-hidden="true"></div>

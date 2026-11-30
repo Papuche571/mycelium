@@ -70,6 +70,7 @@ function changerFond(ere) {
   el.style.backgroundImage = `url("${IMAGES.eres[ere]}")`;
   el.classList.add("visible"); ancienne.classList.remove("visible");
   if (premiere) ancienne.style.backgroundImage = el.style.backgroundImage;
+  document.getElementById("fondFlou").style.backgroundImage = el.style.backgroundImage;
   photoActive = suivante;
   document.body.dataset.ere = ere;
 }
