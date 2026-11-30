@@ -34,3 +34,9 @@ function demarrer(donnees) {
 
 window.claude?.hot?.snapshot?.(() => ({ etat: jeu.etat }));
 window.claude?.hot?.ready ? window.claude.hot.ready(demarrer) : demarrer(window.claude?.hot?.data ?? {});
+
+// Version installée (GitHub Pages) : un service worker garde le jeu pour jouer hors ligne.
+// Pas sur claude.ai ni en ouvrant le fichier en local (file://), où ça n'a pas de sens.
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost") && !/claude/.test(location.hostname) && window.top === window) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}

@@ -31,6 +31,11 @@ Projet d'apprentissage de Claude Code : on avance par petites étapes.
 - `npm run build` : produit `dist/index.html`, un fichier unique qu'on peut ouvrir d'un double-clic
   (copié en `jouer.html` à côté du projet sur l'ordinateur de Valentin).
 
+## Version installable (téléphone)
+- `public/` (copié tel quel dans `dist/`) : `manifest.webmanifest`, icônes (`icones/`, faites depuis la photo du champignon)
+  et `sw.js` (service worker : jeu en cache pour jouer hors ligne). Changer `CACHE` dans `sw.js` si on change sa logique.
+- `main.js` n'enregistre le service worker qu'en https (ou localhost), jamais sur claude.ai ni en `file://`.
+
 ## Règles de code
 - Noms de variables et textes du jeu en français.
 - Toute nouvelle règle de calcul va dans `moteur.js`, avec un test dans `tests/`.
