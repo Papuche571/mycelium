@@ -18,7 +18,7 @@ const toast = p => p.$eval("#toasts", el => el.firstElementChild?.textContent ??
 
 // 1. Nouvelle partie : clics, achat, captures bureau
 let { p, errs } = await ouvrir(null);
-for (let i = 0; i < 20; i++) await p.click("#cible");
+for (let i = 0; i < 150; i++) await p.click("#cible"); // 1 spore par clic : 150 pour la première mousse
 await p.click("#b-mousse");
 console.log("nouvelle partie :", await p.textContent("#compteur"), "|", await p.textContent("#parSeconde"), "/s", errs);
 await p.screenshot({ path: `${dossier}/bureau-debut.png` });

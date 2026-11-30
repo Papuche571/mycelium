@@ -152,14 +152,6 @@ function construireColonies() {
       zone.appendChild(btn);
     }
   });
-  const suivante = ERES[ere + 1];
-  if (suivante) {
-    const v = document.createElement("div");
-    v.className = "verrou" + (ereVue === ere ? "" : " hors-page");
-    v.innerHTML = `<span>Prochaine ère : <b>${suivante.nom}</b>.<span class="verrou-desc"> ${suivante.desc}</span></span>
-      <span id="verrouTexte"></span><span class="jauge"><span id="verrouJauge"></span></span>`;
-    zone.appendChild(v);
-  }
   marquerChoix();
 }
 function infoColonie(b) {
@@ -186,11 +178,20 @@ function majColonies(e) {
     btn.querySelector(".palier-texte").textContent = p ? `Palier ${p} : ×${e.bonusPalier}` : "Paliers terminés";
     btn.querySelector(".palier .jauge span").style.width = p ? ((n - avant) / (p - avant) * 100) + "%" : "100%";
   }
-  const suivante = ERES[ereActuelle(etat) + 1];
-  if (suivante && $("verrouTexte")) {
-    $("verrouTexte").textContent = `Se débloque à ${joli(suivante.seuil)} spores récoltées (${joli(etat.total)} pour l'instant).`;
-    $("verrouJauge").style.width = Math.min(100, etat.total.div(suivante.seuil).toNumber() * 100) + "%";
-  }
+}
+
+// Barre du haut : progression vers la prochaine ère, à côté du compteur de spores.
+function majProchaineEre() {
+  const etat = jeu.etat, suivante = ERES[ereActuelle(etat) + 1], bloc = $("prochaineEre");
+  bloc.hidden = !suivante;
+  if (!suivante) return;
+  const pct = Math.min(100, etat.total.div(suivante.seuil).toNumber() * 100);
+  $("peNom").textContent = suivante.nom;
+  $("pePct").textContent = (pct < 10 ? pct.toFixed(1).replace(".", ",") : Math.floor(pct)) + " %";
+  $("peJauge").style.width = pct + "%";
+  $("peDetail").textContent = `${joli(etat.total)} / ${joli(suivante.seuil)} spores récoltées`;
+  bloc.setAttribute("aria-valuenow", Math.floor(pct));
+  bloc.title = `${suivante.nom} : ${suivante.desc} Se débloque à ${joli(suivante.seuil)} spores récoltées.`;
 }
 
 // ---- Améliorations -------------------------------------------------------------------
@@ -329,6 +330,7 @@ export function rendre() {
   $("nbAncestrales").textContent = joli(etat.ancestrales);
   $("pastillePrimordiales").hidden = !etat.primordiales;
   $("nbPrimordiales").textContent = joli(etat.primordiales);
+  majProchaineEre();
   $("frenesie").hidden = !(etat.frenesie > 0);
   $("zone").classList.toggle("en-frenesie", etat.frenesie > 0);
   $("frenesieReste").textContent = Math.ceil(etat.frenesie);

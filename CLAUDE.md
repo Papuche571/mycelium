@@ -51,6 +51,8 @@ Projet d'apprentissage de Claude Code : on avance par petites étapes.
 - Le tableau (`.tableau`) : photo de l'ère, rayons, canvas `vivant` et champignons dans un seul cadre. La zone des
   champignons suit la hauteur du tableau (`cqh`) ; si le tableau rétrécit, la photo se recadre (« zoom »), le grand
   champignon reste entier. Derrière l'interface, la même photo très floue (`#fondFlou`).
+- Barre du haut : compteur de spores à gauche, progression vers la prochaine ère à droite (`majProchaineEre()`,
+  cachée en Cosmos) avec les monnaies de prestige.
 - Grand écran : la page ne défile pas, seul le panneau de droite défile (onglets au-dessus).
 - Téléphone (< 900 px) : rien ne défile. Compteur, tableau (prend la place restante), grille de tuiles, onglets.
   Colonies : une page par ère (pastilles 1, 2, 3…). Améliorations : les 8 moins chères. Mutations : la prochaine de

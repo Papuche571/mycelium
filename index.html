@@ -13,9 +13,17 @@
       <div class="compteur" id="compteur">0</div>
       <div class="sous-compteur"><span id="parSeconde">0</span> spores/s</div>
     </div>
-    <div class="monnaies">
-      <span class="pastille ancestrale" id="pastilleAncestrales" hidden title="Spores ancestrales"><i></i><b id="nbAncestrales">0</b></span>
-      <span class="pastille primordiale" id="pastillePrimordiales" hidden title="Spores primordiales"><i></i><b id="nbPrimordiales">0</b></span>
+    <div class="barre-droite">
+      <!-- Progression vers la prochaine ère (cachée en Cosmos) -->
+      <div class="prochaine-ere" id="prochaineEre" role="progressbar" aria-valuemin="0" aria-valuemax="100" hidden>
+        <span class="pe-ligne"><span><span class="pe-label">Prochaine ère : </span><b id="peNom"></b></span><span class="pe-pct" id="pePct"></span></span>
+        <span class="jauge"><span id="peJauge"></span></span>
+        <span class="pe-detail" id="peDetail"></span>
+      </div>
+      <div class="monnaies">
+        <span class="pastille ancestrale" id="pastilleAncestrales" hidden title="Spores ancestrales"><i></i><b id="nbAncestrales">0</b></span>
+        <span class="pastille primordiale" id="pastillePrimordiales" hidden title="Spores primordiales"><i></i><b id="nbPrimordiales">0</b></span>
+      </div>
     </div>
   </header>
 

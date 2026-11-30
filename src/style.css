@@ -123,6 +123,19 @@ body[data-ere="5"] .lumiere { background:
 }
 .sous-compteur { color: var(--brume); font-variant-numeric: tabular-nums; text-shadow: 0 1px 6px rgba(0, 0, 0, .7); letter-spacing: .02em; }
 .sous-compteur span { color: var(--or-vif); font-weight: 600; }
+/* À droite du compteur : progression vers la prochaine ère, puis les monnaies de prestige */
+.barre-droite { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; min-width: 0; }
+.prochaine-ere {
+  width: min(250px, 44vw); display: flex; flex-direction: column; gap: 4px;
+  font-size: .8rem; color: var(--brume); text-shadow: 0 1px 6px rgba(0, 0, 0, .7);
+}
+.prochaine-ere[hidden] { display: none; }
+.pe-ligne { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; white-space: nowrap; }
+.pe-ligne > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.prochaine-ere b { color: var(--encre); font-weight: 600; }
+.pe-pct { color: var(--or-vif); font-weight: 700; font-variant-numeric: tabular-nums; }
+.prochaine-ere .jauge { flex: none; height: 6px; }
+.pe-detail { font-size: .7rem; color: var(--ombre); text-align: right; font-variant-numeric: tabular-nums; }
 .monnaies { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .pastille {
   display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 7px;
@@ -390,11 +403,6 @@ body[data-ere="5"] .lumiere { background:
 .jauge { flex: 1; height: 4px; border-radius: 3px; background: rgba(255, 240, 210, .1); overflow: hidden; }
 .jauge span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--or), var(--rose)); border-radius: 3px; transition: width .3s; box-shadow: 0 0 8px var(--or); }
 .colonie .desc { display: none; }
-.verrou {
-  border: 1px dashed var(--filet); border-radius: 18px; padding: 12px 14px;
-  display: flex; flex-direction: column; gap: 8px; color: var(--brume); font-size: .9rem;
-}
-.verrou b { color: var(--encre); }
 
 /* ---- Améliorations -------------------------------------------------------- */
 .tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
@@ -557,7 +565,12 @@ body[data-ere="5"] .lumiere { background:
   }
   .appli > * { grid-column: 1; }
   .barre { grid-row: 1; position: relative; padding-block: calc(6px + env(safe-area-inset-top, 0px)) 6px; }
-  .compte { display: flex; align-items: baseline; gap: 10px; }
+  .pe-detail, .pe-label { display: none; }
+  .compteur, .sous-compteur { white-space: nowrap; }
+  /* Barre de progression de l'ère à droite, monnaies de prestige juste avant */
+  .barre-droite { flex: 1; flex-direction: row-reverse; justify-content: flex-start; align-items: center; gap: 8px; }
+  .prochaine-ere { width: auto; flex: 1; min-width: 100px; max-width: 190px; }
+  .compte { display: flex; flex-direction: column; gap: 2px; }
   .compteur { font-size: 2.1rem; }
   .tableau { grid-row: 2; height: auto; min-height: 0; }
   .titre-tableau { top: 8px; }
@@ -569,7 +582,7 @@ body[data-ere="5"] .lumiere { background:
   .onglets { position: static; grid-row: 4; margin: 0 -16px; }
   .onglets button { min-height: 46px; }
   .vue { gap: 8px; }
-  .vue > .aide, .vue h2, .titre-ere, .mutation .desc, .verrou-desc, .colonie .desc, .tuile .desc, .tuile .nom, .colonie .nom, .colonie .prod,
+  .vue > .aide, .vue h2, .titre-ere, .mutation .desc, .colonie .desc, .tuile .desc, .tuile .nom, .colonie .nom, .colonie .prod,
   .palier-texte, .hors-page, #sporulationTexte, #fructificationTexte { display: none !important; }
   .entete-vue { margin: 0; flex-wrap: nowrap; }
 
@@ -600,10 +613,6 @@ body[data-ere="5"] .lumiere { background:
   .plus-un { top: -4px; right: 4px; }
   .tuile:nth-child(n + 9) { display: none; } /* les 8 moins chères */
   .choisie { outline: 2px solid var(--or-vif); outline-offset: 1px; box-shadow: 0 0 22px -4px var(--or) !important; }
-  .verrou { grid-column: 1 / -1; flex-direction: row; align-items: center; padding: 6px 10px; font-size: .78rem; gap: 8px; }
-  .verrou > span:first-child { white-space: nowrap; }
-  .verrou #verrouTexte { display: none; }
-  .verrou .jauge { flex: 1; }
 
   /* Mutations : la Sporulation sur une ligne, puis la prochaine mutation de chaque branche */
   .carte-prestige { padding: 8px 12px; flex-wrap: nowrap; }
