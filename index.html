@@ -1,7 +1,16 @@
 <title>Mycélium</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Instrument+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Jost:wght@400;500;600&display=swap">
+
+<div class="decor" aria-hidden="true">
+  <div class="photo" id="photoA"></div>
+  <div class="photo" id="photoB"></div>
+  <div class="rayons"><i></i><i></i><i></i><i></i></div>
+  <div class="lumiere"></div>
+  <div class="brume-sol"></div>
+</div>
+<canvas class="vivant" id="vivant" aria-hidden="true"></canvas>
 
 <div class="appli">
   <header class="barre">
@@ -18,9 +27,12 @@
   <section class="scene-zone" aria-label="Récolte">
     <div class="ere-courante" id="ereCourante">Sol humide</div>
     <div class="zone" id="zone">
-      <button class="cible" id="cible" aria-label="Récolter des spores">
-        <svg viewBox="0 0 300 260" aria-hidden="true" id="scene"></svg>
-      </button>
+      <div class="halo" aria-hidden="true"></div>
+      <svg class="hyphes" id="hyphes" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div class="jardin" id="jardinArriere" aria-hidden="true"></div>
+      <div class="tapis-mousse" aria-hidden="true"></div>
+      <button class="cible" id="cible" aria-label="Récolter des spores"><span class="heros"></span></button>
+      <div class="jardin" id="jardinAvant" aria-hidden="true"></div>
       <canvas class="particules" id="particules" aria-hidden="true"></canvas>
       <div class="frenesie" id="frenesie" hidden>Frénésie ×7 · <span id="frenesieReste">30</span> s</div>
     </div>
@@ -89,6 +101,9 @@
       <div class="entete-vue"><h2>Partie</h2></div>
       <p class="aide" id="etatSauvegarde">Partie sauvegardée automatiquement dans ce navigateur.</p>
       <button class="bouton-danger" id="reset">Effacer la partie</button>
+      <div class="entete-vue"><h2>Crédits photo</h2></div>
+      <p class="aide">Toutes les photos viennent de Wikimedia Commons et sont dans le domaine public (CC0 ou équivalent) : libres d'utilisation, même commerciale.</p>
+      <ul class="credits" id="credits"></ul>
     </section>
   </main>
 </div>

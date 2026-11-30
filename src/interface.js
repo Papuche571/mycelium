@@ -13,7 +13,9 @@ import {
 } from "./moteur.js";
 import { joli, fmt } from "./format.js";
 import { sauver } from "./sauvegarde.js";
-import { dessinerScene } from "./scene.js";
+import { dessinerScene, initScene } from "./scene.js";
+import { initVivant } from "./vivant.js";
+import { CREDITS } from "./images.js";
 import { icone } from "./icones.js";
 import { sons, reveiller, appliquerReglages } from "./sons.js";
 import { initParticules, emettre } from "./particules.js";
@@ -45,16 +47,18 @@ function choisirOnglet(nom) {
 function surClic(ev) {
   const { gain, critique } = cliquer(jeu.etat);
   sons.clic(critique);
-  const cible = $("cible"), r = cible.getBoundingClientRect();
-  const x = ev.clientX ? ev.clientX - r.left : r.width / 2;
-  const y = ev.clientY ? ev.clientY - r.top : r.height / 3;
+  const cible = $("cible"), z = $("zone").getBoundingClientRect(), r = cible.getBoundingClientRect();
+  const x = (ev.clientX || r.left + r.width / 2) - z.left;
+  const y = (ev.clientY || r.top + r.height / 3) - z.top;
+  cible.classList.remove("touche"); void cible.offsetWidth; cible.classList.add("touche");
   const f = document.createElement("span");
   f.className = "flottant" + (critique ? " critique" : "");
   f.textContent = (critique ? "Critique ! +" : "+") + joli(gain);
   f.style.left = (x - 16) + "px"; f.style.top = (y - 24) + "px";
   $("zone").appendChild(f);
   setTimeout(() => f.remove(), 900);
-  emettre(x, y, critique ? { nombre: 26, vitesse: 1.6 } : { nombre: 7 });
+  const p = $("particules").getBoundingClientRect();
+  emettre(x + z.left - p.left, y + z.top - p.top, critique ? { nombre: 30, vitesse: 1.6 } : { nombre: 9 });
   rendre();
 }
 
@@ -243,7 +247,7 @@ export function rendre() {
     if (onglet === "evolution") construireEvolution();
     dessinerScene(etat);
     $("ereCourante").textContent = ERES[ere].nom;
-    $("ereCourante").style.background = ERES[ere].teinte;
+    $("ereCourante").style.setProperty("--teinte-ere", ERES[ere].teinte);
   }
   $("compteur").textContent = joli(etat.spores);
   $("parSeconde").textContent = joli(parSecondeTotale(etat, e));
@@ -289,8 +293,8 @@ export function faireApparaitreLuciole(duree = effets(jeu.etat).lucioleDuree) {
   el.addEventListener("click", ev => {
     ev.stopPropagation();
     const r = attraperLuciole(jeu.etat);
-    const z = $("zone").getBoundingClientRect(), b = el.getBoundingClientRect();
-    emettre(b.left - z.left + b.width / 2, b.top - z.top + b.height / 2, { nombre: 30, vitesse: 1.8 });
+    const p = $("particules").getBoundingClientRect(), b = el.getBoundingClientRect();
+    emettre(b.left - p.left + b.width / 2, b.top - p.top + b.height / 2, { nombre: 30, vitesse: 1.8 });
     if (r.frenesie) { sons.frenesie(); annoncer("Luciole dorée : frénésie ! Production ×7"); }
     else { sons.attraper(); annoncer(`Luciole attrapée : +${joli(r.gain)} spores`); }
     partir(); rendre();
@@ -314,7 +318,11 @@ export function accueillirRetour(secondesAbsent) {
 // ---- Branchement ---------------------------------------------------------------------------------
 export function brancherInterface() {
   const etat = () => jeu.etat;
+  initScene();
+  initVivant($("vivant"));
   initParticules($("particules"));
+  $("credits").innerHTML = CREDITS.map(c =>
+    `<li>${c.role} : <a href="${c.page}" target="_blank" rel="noopener">${c.titre}</a>, ${c.auteur} (${c.licence})</li>`).join("");
   appliquerReglages(etat().reglages);
   document.addEventListener("pointerdown", reveiller, { capture: true });
   document.addEventListener("keydown", reveiller, { capture: true });

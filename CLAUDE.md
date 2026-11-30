@@ -6,13 +6,17 @@ Projet d'apprentissage de Claude Code : on avance par petites étapes.
 
 ## Structure
 - Projet Vite, JavaScript « vanilla » en modules, sans framework.
-- `index.html` : la page (balises seulement). `src/style.css` : les styles (un seul thème « sous-bois de nuit »,
-  pensé téléphone d'abord : onglets en bas ; sur grand écran, scène à gauche et onglets à droite).
+- `index.html` : la page (balises seulement). `src/style.css` : les styles (ambiance « fairycore » : photo de forêt
+  en fond, verre dépoli, tons dorés ; pensé téléphone d'abord : onglets en bas ; sur grand écran, scène à gauche).
 - `src/donnees.js` : ères, colonies, lignées, améliorations, mutations et réglages. Pour ajouter du contenu,
   on ajoute une entrée dans ces tableaux, pas de nouvelle logique.
 - `src/moteur.js` : les règles du jeu, en fonctions pures qui reçoivent `etat`. Pas de DOM ici.
 - `src/format.js` : affichage des nombres. `src/sauvegarde.js` : localStorage.
-- `src/scene.js` : le dessin SVG. `src/interface.js` : onglets, cartes, toasts, luciole.
+- `src/scene.js` : fond de l'ère, grand champignon, jardin de petits champignons, mousse, mycélium lumineux.
+  `src/vivant.js` : l'animation continue (canvas plein écran : bokeh, pollen, lucioles, pétales, pluie).
+  `src/interface.js` : onglets, cartes, toasts, luciole.
+- `src/images.js` + `src/images/*.webp` : les photos et leurs crédits. Uniquement des images du domaine public
+  ou CC0 (vérifier la licence sur Wikimedia Commons), préparées avec `outils/preparer-images.py`.
 - `src/icones.js` : pastilles des colonies. `src/sons.js` : sons synthétisés (Web Audio, aucun fichier).
   `src/particules.js` : spores lumineuses au clic (canvas). `src/main.js` : démarrage.
 - `tests/` : tests Vitest du moteur. `outils/verifier-page.mjs` : vérification dans un navigateur.
@@ -32,7 +36,7 @@ Projet d'apprentissage de Claude Code : on avance par petites étapes.
 - Les quantités de spores (`spores`, `total`, prix, production) sont des `Decimal`
   (break_eternity.js) : jamais `+`, `<`, `*` dessus, mais `.add()`, `.lt()`, `.mul()`.
   Les nombres d'exemplaires et les multiplicateurs restent des nombres normaux.
-- Couleurs uniquement via les variables CSS de `:root` (thème clair et sombre).
+- Couleurs de l'interface uniquement via les variables CSS de `:root`.
 - Toute lecture/écriture de `localStorage` reste dans un `try/catch` (`sauvegarde.js`).
 - Si on change la forme de la sauvegarde, incrémenter la clé `CLE` (`-v2`, …).
 - Tout état chargé (localStorage ou mise à jour en direct) passe par `reparer()`.
@@ -40,11 +44,14 @@ Projet d'apprentissage de Claude Code : on avance par petites étapes.
   sinon les anciennes parties obtiennent `undefined` → NaN → « undefined » à l'écran.
 
 ## Scène qui évolue
-- `dessinerScene()` redessine l'image cliquable (SVG) après chaque achat, pas à chaque tick.
-- Une fonction `couche…()` par colonie (y compris celles des lignées). Jusqu'au niveau 500 : plus d'éléments
-  (`MOTIFS`), plus grands (`croissance`), et une couleur par palier (`PALIERS` + `COULEURS`).
-- Nouvelle colonie = ajouter son entrée dans `COULEURS`, `MOTIFS`, une fonction `couche…()` appelée dans
-  `dessinerScene()`, et une icône dans `icones.js`.
+- `dessinerScene()` met à jour la scène après chaque achat, pas à chaque tick. Le mouvement continu
+  (rayons, balancement, lucioles…) est en CSS et dans `vivant.js`, et respecte « réduire les animations ».
+- Fond : une photo par ère (`IMAGES.eres`), fondu enchaîné au changement d'ère.
+- Jardin : chaque colonie fait pousser jusqu'à 3 petits champignons (à 1, 25 et 100 exemplaires), de plus en
+  plus grands jusqu'au niveau 500, lumineux dès 100. Leur couleur vient de `ASPECT` (teinte + lueur).
+- Nouvelle colonie = ajouter son entrée dans `ASPECT` (scene.js) et une icône dans `icones.js`.
+- Améliorations visibles : chapeau (champignon plus grand), lamelles (halo), pluie, brume (brouillard + pétales),
+  symbiose (mycélium doré). La mousse forme un tapis qui s'épaissit.
 
 ## Luciole et frénésie
 - `LUCIOLE` : délai d'apparition, durée, gain (secondes de production, minimum en clics).

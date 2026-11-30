@@ -1,0 +1,48 @@
+"""Prépare les photos du jeu (src/images/*.webp) à partir des originaux téléchargés sur Wikimedia Commons.
+
+Usage : python3 outils/preparer-images.py DOSSIER_DES_ORIGINAUX
+Le dossier doit contenir : champignon.jpg, mousse.jpg, ere0.jpg … ere5.jpg (vignettes 1920 px de Commons).
+Le champignon est détouré automatiquement avec rembg (pip install rembg onnxruntime).
+Les sources et licences sont listées dans src/images.js (crédits affichés dans Options).
+"""
+import sys
+from pathlib import Path
+from PIL import Image, ImageChops
+
+source = Path(sys.argv[1])
+sortie = Path(__file__).resolve().parent.parent / "src" / "images"
+sortie.mkdir(exist_ok=True)
+
+
+def reduire(im, cote_max):
+    im = im.copy()
+    im.thumbnail((cote_max, cote_max), Image.LANCZOS)
+    return im
+
+
+# 1. Décors des ères : 1600 px au plus, compression assez forte (ils sont assombris et en mouvement).
+for i in range(6):
+    im = Image.open(source / f"ere{i}.jpg").convert("RGB")
+    reduire(im, 1600).save(sortie / f"ere{i}.webp", "WEBP", quality=62, method=6)
+
+# 2. Le champignon : détourage, recadrage, fondu en bas (il est posé dans la mousse).
+from rembg import new_session, remove  # noqa: E402
+
+im = Image.open(source / "champignon.jpg")
+detoure = remove(im, session=new_session("isnet-general-use"), alpha_matting=True)
+detoure = detoure.crop(detoure.getbbox())
+alpha = detoure.getchannel("A")
+w, h = detoure.size
+seuil = int(h * 0.9)
+masque = Image.new("L", (w, h), 255)
+for y in range(seuil, h):
+    v = int(255 * (1 - (y - seuil) / (h - seuil)))
+    masque.paste(v, (0, y, w, y + 1))
+detoure.putalpha(ImageChops.multiply(alpha, masque))
+reduire(detoure, 1000).save(sortie / "champignon.webp", "WEBP", quality=82, method=6)
+
+# 3. La mousse : une bande horizontale, bords adoucis, qui se répète en largeur.
+im = Image.open(source / "mousse.jpg").convert("RGB")
+im = reduire(im, 900)
+im.save(sortie / "mousse.webp", "WEBP", quality=72, method=6)
+print("Images prêtes dans", sortie)

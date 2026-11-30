@@ -1,4 +1,4 @@
-// Petites spores lumineuses qui s'échappent à chaque clic (dessinées sur un canvas au-dessus de la scène).
+// Poussière de fée : petites spores lumineuses qui s'échappent à chaque clic (canvas au-dessus de la scène).
 const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let canvas, ctx2d, parts = [], animation = null;
 
@@ -11,11 +11,12 @@ export function initParticules(el) {
   ajuster(); new ResizeObserver(ajuster).observe(canvas);
 }
 
-export function emettre(x, y, { nombre = 8, couleur = "241,210,90", vitesse = 1 } = {}) {
+const TEINTES = ["255,228,150", "255,246,220", "255,200,215", "220,240,190"];
+export function emettre(x, y, { nombre = 8, couleur = null, vitesse = 1 } = {}) {
   if (!ctx2d || reduit) return;
   for (let i = 0; i < nombre; i++) {
     const a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.2, v = (1 + Math.random() * 2.5) * vitesse;
-    parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vie: 1, r: 1.5 + Math.random() * 2.5, couleur });
+    parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vie: 1, r: 1 + Math.random() * 2.2, couleur: couleur ?? TEINTES[i % TEINTES.length] });
   }
   if (parts.length > 400) parts.splice(0, parts.length - 400);
   if (!animation) animation = requestAnimationFrame(dessiner);
@@ -24,6 +25,7 @@ export function emettre(x, y, { nombre = 8, couleur = "241,210,90", vitesse = 1 
 function dessiner() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
   ctx2d.clearRect(0, 0, w, h);
+  ctx2d.globalCompositeOperation = "lighter";
   for (const p of parts) {
     p.x += p.vx; p.y += p.vy; p.vy += 0.02; p.vx *= 0.99; p.vie -= 0.018;
     ctx2d.beginPath();
