@@ -47,11 +47,22 @@ Projet d'apprentissage de Claude Code : on avance par petites étapes.
 - `dessinerScene()` met à jour la scène après chaque achat, pas à chaque tick. Le mouvement continu
   (rayons, balancement, lucioles…) est en CSS et dans `vivant.js`, et respecte « réduire les animations ».
 - Fond : une photo par ère (`IMAGES.eres`), fondu enchaîné au changement d'ère.
-- Jardin : chaque colonie fait pousser jusqu'à 3 petits champignons (à 1, 25 et 100 exemplaires), de plus en
+- Mousse : une touffe (morceau de la photo de mousse) de plus à chaque achat jusqu'à 14, puis une tous les 25.
+- Souche : vraie photo détourée qui brunit puis devient une vieille souche moussue (pourriture max à 200).
+- Jardin : chaque autre colonie fait pousser jusqu'à 3 petits champignons (à 1, 25 et 100 exemplaires), de plus en
   plus grands jusqu'au niveau 500, lumineux dès 100. Leur couleur vient de `ASPECT` (teinte + lueur).
 - Nouvelle colonie = ajouter son entrée dans `ASPECT` (scene.js) et une icône dans `icones.js`.
 - Améliorations visibles : chapeau (champignon plus grand), lamelles (halo), pluie, brume (brouillard + pétales),
   symbiose (mycélium doré). La mousse forme un tapis qui s'épaissit.
+
+## Améliorations
+- Améliorations générales (`AMELIORATIONS`, une liste écrite à la main) et améliorations de colonie,
+  générées pour chaque colonie à partir de `NIVEAUX_COLONIE` (à 10, 50 et 150 exemplaires : ×2, ×2, ×3).
+  `ameliorationDisponible()` décide si une amélioration est proposée.
+
+## Mode test
+- 5 appuis rapides sur le compteur de spores affichent « Mode test » dans Options (+1 M, ×1000, +1 h, +100 ancestrales,
+  luciole). Les spores données passent par `gagner()`, donc elles débloquent aussi les ères.
 
 ## Luciole et frénésie
 - `LUCIOLE` : délai d'apparition, durée, gain (secondes de production, minimum en clics).
@@ -65,7 +76,7 @@ Projet d'apprentissage de Claude Code : on avance par petites étapes.
   par achat de `CROISSANCE_ERE` (plus forte dans les ères tardives).
 
 ## Prestiges
-- Sporulation (`SPORULATION`) : dès 1 Md récoltées, gain `floor((total / 1e9)^(1/3))` spores ancestrales.
+- Sporulation (`SPORULATION`) : dès 10 Md récoltées, gain `floor((total / 1e10)^(1/3))` spores ancestrales.
   Chaque ancestrale **gagnée** donne +1 % de production (même dépensée) ; elles se dépensent en mutations.
 - Mutations (`MUTATIONS`, 3 branches de 8) : gardées pour toujours, chacune demande la précédente de sa branche.
 - Lignées (`LIGNEES`) : après N sporulations, une nouvelle colonie apparaît juste après une colonie existante.
@@ -76,11 +87,12 @@ Projet d'apprentissage de Claude Code : on avance par petites étapes.
 ## Paliers
 - À chaque niveau de `PALIERS_BONUS` (25, 50, 100, 150, 200, 300, 400, 500), la production de chaque
   exemplaire de cette colonie est multipliée par `BONUS_PALIER` (×4), définitivement.
-  Ex. : 25 mousses passent de 0,1 à 0,4/s chacune, soit 10/s au total.
+  Ex. : 25 mousses passent de 1 à 4/s chacune, soit 100/s au total.
 
 ## Équilibrage
-- Objectif actuel (simulateur) : 1re Sporulation ~jour 3, Cosmos ~jour 11, 1re Fructification ~jour 25.
-- Sauvegarde actuelle : clé `mycelium-sauvegarde-v2` (les parties v1 ne sont pas reprises).
+- Échelle : tout est ×10 depuis la v3 (mousse : 150 spores, 1/s ; clic : 10 via `CLIC_BASE`). Pas de 0,1.
+- Simulateur (v3) : 1re Sporulation ~jour 3, Cosmos ~jour 10, 1re Fructification ~jour 20.
+- Sauvegarde actuelle : clé `mycelium-sauvegarde-v3`. Une partie v2 est reprise et convertie (`convertirV2`, spores ×10).
 
 ## Façon de travailler
 - Une demande = une fonctionnalité. Montrer le diff avant de committer.

@@ -5,7 +5,7 @@ import {
   nouvelEtat, reparer, prixDe, coutMultiple, maxAchetable, parSeconde, parClic, ereActuelle,
   ancestralesAGagner, acheterBatiment, acheterAmelioration, sporuler, gagner, cliquer, avancer,
   acheterMutation, mutationDisponible, colonieVisible, gainHorsLigne, attraperLuciole,
-  fructificationPossible, fructifier,
+  fructificationPossible, fructifier, ameliorationDisponible, convertirV2,
 } from "../src/moteur.js";
 import { joli } from "../src/format.js";
 
@@ -16,24 +16,24 @@ const mousse = col("mousse"), souche = col("souche");
 describe("prix et production", () => {
   it("le prix monte de 15 % à chaque achat", () => {
     const etat = nouvelEtat();
-    expect(prixDe(etat, mousse).toNumber()).toBe(15);
+    expect(prixDe(etat, mousse).toNumber()).toBe(150);
     etat.possedes.mousse = 1;
-    expect(prixDe(etat, mousse).toNumber()).toBe(Math.ceil(15 * 1.15));
+    expect(prixDe(etat, mousse).toNumber()).toBe(Math.ceil(150 * 1.15));
   });
 
   it("le palier 25 multiplie la production par 4", () => {
     const etat = nouvelEtat();
     etat.possedes.mousse = 24;
-    expect(parSeconde(etat).toNumber()).toBeCloseTo(2.4);
+    expect(parSeconde(etat).toNumber()).toBeCloseTo(24);
     etat.possedes.mousse = 25;
-    expect(parSeconde(etat).toNumber()).toBeCloseTo(10);
+    expect(parSeconde(etat).toNumber()).toBeCloseTo(100);
   });
 
-  it("un clic rapporte 1 au départ, 4 avec deux améliorations de clic", () => {
+  it("un clic rapporte 10 au départ, 40 avec deux améliorations de clic", () => {
     const etat = nouvelEtat();
-    expect(parClic(etat).toNumber()).toBe(1);
+    expect(parClic(etat).toNumber()).toBe(10);
     etat.achetees.push("chapeau", "lamelles");
-    expect(parClic(etat).toNumber()).toBe(4);
+    expect(parClic(etat).toNumber()).toBe(40);
   });
 
   it("les colonies sont de plus en plus chères et productives", () => {
@@ -65,7 +65,7 @@ describe("achats", () => {
   it("acheter 10 d'un coup coûte la somme des 10 prix", () => {
     const etat = nouvelEtat();
     let somme = 0;
-    for (let i = 0; i < 10; i++) somme += Math.ceil(15 * Math.pow(1.15, i));
+    for (let i = 0; i < 10; i++) somme += Math.ceil(150 * Math.pow(1.15, i));
     expect(coutMultiple(etat, mousse, 10).toNumber()).toBeGreaterThanOrEqual(somme - 10);
     expect(coutMultiple(etat, mousse, 10).toNumber()).toBeLessThanOrEqual(somme + 10);
   });
@@ -97,8 +97,8 @@ describe("clics, temps et lucioles", () => {
   it("un clic critique rapporte ×10", () => {
     const etat = nouvelEtat();
     etat.mutations.push("r4"); // 5 % de critique
-    expect(cliquer(etat, 0.01).gain.toNumber()).toBe(10);
-    expect(cliquer(etat, 0.99).gain.toNumber()).toBe(1);
+    expect(cliquer(etat, 0.01).gain.toNumber()).toBe(100);
+    expect(cliquer(etat, 0.99).gain.toNumber()).toBe(10);
   });
 
   it("avancer d'une minute ajoute une minute de production", () => {
@@ -247,5 +247,27 @@ describe("affichage des nombres", () => {
     expect(joli(3.2e21)).toBe("3,2e21");
     expect(joli(NaN)).toBe("0");
     expect(joli(new Decimal("4.56e1234"))).toBe("4,5e1234");
+  });
+});
+
+describe("version 3", () => {
+  it("une amélioration de colonie n'apparaît qu'avec assez d'exemplaires et double sa production", () => {
+    const etat = nouvelEtat();
+    const a = AMELIORATIONS.find(x => x.id === "mousse-1");
+    expect(ameliorationDisponible(etat, a)).toBe(false);
+    etat.possedes.mousse = 10;
+    expect(ameliorationDisponible(etat, a)).toBe(true);
+    const avant = parSeconde(etat);
+    etat.spores = etat.spores.add(a.prix);
+    expect(acheterAmelioration(etat, a)).toBe(true);
+    expect(parSeconde(etat).div(avant).toNumber()).toBeCloseTo(2);
+  });
+
+  it("une partie v2 est convertie : ses spores sont multipliées par 10", () => {
+    const etat = reparer({ spores: "1234", total: "5000", totalHistorique: "9000", possedes: { mousse: 3 } });
+    convertirV2(etat);
+    expect(etat.spores.toNumber()).toBe(12340);
+    expect(etat.total.toNumber()).toBe(50000);
+    expect(etat.possedes.mousse).toBe(3);
   });
 });

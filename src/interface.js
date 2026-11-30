@@ -7,7 +7,7 @@ import {
 import {
   nouvelEtat, nombre, aAchete, aMute, ereActuelle, effets, colonieVisible, ligneeDebloquee,
   prixDe, coutMultiple, maxAchetable, prochainPalier, prodUnitaire, parSecondeTotale, parClic,
-  cliquer, acheterBatiment, acheterAmelioration, ancestralesAGagner, sporuler,
+  cliquer, acheterBatiment, acheterAmelioration, ameliorationDisponible, ancestralesAGagner, sporuler,
   mutationDisponible, acheterMutation, fructificationPossible, primordialesAGagner, fructifier,
   delaiLuciole, attraperLuciole, gainHorsLigne, gagner,
 } from "./moteur.js";
@@ -132,7 +132,7 @@ function majColonies(e) {
 
 // ---- Améliorations -------------------------------------------------------------------
 const ameliorationsVisibles = etat => AMELIORATIONS
-  .filter(a => !aAchete(etat, a.id) && a.ere <= ereActuelle(etat)).sort((x, y) => x.prix - y.prix);
+  .filter(a => ameliorationDisponible(etat, a)).sort((x, y) => x.prix - y.prix);
 function construireAmeliorations() {
   const zone = $("ameliorations"), liste = ameliorationsVisibles(jeu.etat);
   zone.innerHTML = liste.length ? "" : '<p class="aide">Rien de nouveau pour l\'instant. La prochaine ère en débloquera d\'autres.</p>';
@@ -368,5 +368,29 @@ export function brancherInterface() {
   for (const id of ["optSon", "optMusique", "optVolume"]) $(id).addEventListener("input", majSon);
   $("fermerHorsLigne").addEventListener("click", () => { $("modaleHorsLigne").hidden = true; sons.attraper(); });
 
+  brancherTriche();
   programmerLuciole();
+}
+
+// ---- Mode test (caché) : 5 appuis rapides sur le compteur de spores l'affichent dans Options ----
+function brancherTriche() {
+  let appuis = [];
+  $("compteur").addEventListener("click", () => {
+    const t = Date.now();
+    appuis = [...appuis.filter(a => t - a < 2000), t];
+    if (appuis.length < 5) return;
+    appuis = [];
+    $("triche").hidden = !$("triche").hidden;
+    annoncer($("triche").hidden ? "Mode test caché" : "Mode test activé (onglet Options)");
+    if (!$("triche").hidden) choisirOnglet("options");
+  });
+  for (const b of document.querySelectorAll("[data-triche]")) b.addEventListener("click", () => {
+    const etat = jeu.etat, quoi = b.dataset.triche;
+    if (quoi === "1e6") gagner(etat, new Decimal(1e6));
+    if (quoi === "x1000") gagner(etat, etat.spores.max(1000).mul(999));
+    if (quoi === "heure") gagner(etat, parSecondeTotale(etat).mul(3600));
+    if (quoi === "ancestrales") { etat.ancestrales += 100; etat.ancestralesGagnees += 100; signature = ""; }
+    if (quoi === "luciole") faireApparaitreLuciole();
+    sons.achat(); rendre();
+  });
 }

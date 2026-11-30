@@ -1,7 +1,8 @@
 """Prépare les photos du jeu (src/images/*.webp) à partir des originaux téléchargés sur Wikimedia Commons.
 
 Usage : python3 outils/preparer-images.py DOSSIER_DES_ORIGINAUX
-Le dossier doit contenir : champignon.jpg, mousse.jpg, ere0.jpg … ere5.jpg (vignettes 1920 px de Commons).
+Le dossier doit contenir : champignon.jpg, souche.jpg, souche-vieille.jpg, mousse.jpg, ere0.jpg … ere5.jpg
+(vignettes 960 ou 1920 px de Commons).
 Le champignon est détouré automatiquement avec rembg (pip install rembg onnxruntime).
 Les sources et licences sont listées dans src/images.js (crédits affichés dans Options).
 """
@@ -41,7 +42,16 @@ for y in range(seuil, h):
 detoure.putalpha(ImageChops.multiply(alpha, masque))
 reduire(detoure, 1000).save(sortie / "champignon.webp", "WEBP", quality=82, method=6)
 
-# 3. La mousse : une bande horizontale, bords adoucis, qui se répète en largeur.
+# 3. Les deux souches (jeune, puis vieille souche moussue) : détourées aussi.
+session = new_session("isnet-general-use")
+for nom, cote, rognage_gauche in [("souche", 700, 95), ("souche-vieille", 800, 0)]:
+    s = remove(Image.open(source / f"{nom}.jpg"), session=session, alpha_matting=True)
+    s = s.crop(s.getbbox())
+    s = s.crop((rognage_gauche, 0, s.width, s.height))  # la photo de la jeune souche a un caillou à gauche
+    s = s.crop(s.getbbox())
+    reduire(s, cote).save(sortie / f"{nom}.webp", "WEBP", quality=80, method=6)
+
+# 4. La mousse : une bande horizontale, bords adoucis, qui se répète en largeur.
 im = Image.open(source / "mousse.jpg").convert("RGB")
 im = reduire(im, 900)
 im.save(sortie / "mousse.webp", "WEBP", quality=72, method=6)

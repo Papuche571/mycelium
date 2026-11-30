@@ -9,8 +9,9 @@ import { reglerVivant } from "./vivant.js";
 // Chaque colonie a sa teinte (rotation de couleur appliquée à la photo du champignon)
 // et la couleur de sa lueur une fois les grands paliers atteints.
 const ASPECT = {
-  mousse:       { teinte: 95,  lueur: "#b8f08a" },
-  souche:       { teinte: 25,  lueur: "#ffc46b" },
+  // mousse et souche ont leur propre dessin (touffes de mousse, vraie souche qui pourrit)
+  mousse:       { teinte: 95,  lueur: "#b8f08a", aPart: true },
+  souche:       { teinte: 25,  lueur: "#ffc46b", aPart: true },
   hyphes:       { teinte: 0,   lueur: "#fff2c2" },
   rond:         { teinte: 300, lueur: "#ff9ad5" },
   foret:        { teinte: 60,  lueur: "#d8ff8a" },
@@ -49,11 +50,14 @@ function hasard(graine) {
 }
 
 let ereAffichee = -1, photoActive = "A";
+let touffesAffichees = 0;
 const dejaVus = new Set(); // les petits champignons déjà affichés ne rejouent pas leur animation de pousse
 export function initScene() {
   const racine = document.documentElement.style;
   racine.setProperty("--img-champi", `url("${IMAGES.champignon}")`);
   racine.setProperty("--img-mousse", `url("${IMAGES.mousse}")`);
+  racine.setProperty("--img-souche", `url("${IMAGES.souche}")`);
+  racine.setProperty("--img-souche-vieille", `url("${IMAGES.soucheVieille}")`);
 }
 
 // Fond : fondu enchaîné entre deux calques quand l'ère change.
@@ -75,7 +79,7 @@ function dessinerJardin(etat) {
   const arriere = [], avant = [], presents = new Set();
   BATIMENTS.forEach((b, k) => {
     const n = nombre(etat, b.id), a = ASPECT[b.id];
-    if (!n || !a) return;
+    if (!n || !a || a.aPart) return;
     const visibles = SEUILS_VISIBLES.filter(s => n >= s).length, g = croissance(n);
     const r = hasard(97 + k * 31);
     for (let i = 0; i < visibles; i++) {
@@ -100,6 +104,42 @@ function dessinerJardin(etat) {
   document.getElementById("jardinAvant").innerHTML = avant.join("");
 }
 
+// La mousse : une touffe de plus à chaque achat (jusqu'à 14), puis une tous les 25, et elles grossissent.
+// Les premières poussent au pied du champignon, les suivantes de plus en plus loin.
+function dessinerMousse(etat) {
+  const n = nombre(etat, "mousse"), g = croissance(n);
+  const compte = n <= 14 ? n : Math.min(26, 14 + Math.floor((n - 14) / 25));
+  const r = hasard(1234); let s = "";
+  for (let i = 0; i < compte; i++) {
+    const cote = i % 2 ? 1 : -1, ecart = 6 + i * 3.4 + r() * 4;
+    const x = Math.max(4, Math.min(96, 50 + cote * ecart));
+    const l = (11 + r() * 7) * (0.8 + 0.9 * g), neuf = i >= touffesAffichees;
+    s += `<span class="touffe${neuf ? " neuf" : ""}" style="left:${x.toFixed(1)}%;bottom:${(1 + r() * 4).toFixed(1)}%;` +
+      `width:${l.toFixed(1)}%;--pos:${(r() * 100).toFixed(0)}% ${(r() * 100).toFixed(0)}%;--clarte:${(0.95 + r() * 0.35).toFixed(2)}"></span>`;
+  }
+  touffesAffichees = compte;
+  document.getElementById("mousses").innerHTML = s;
+}
+
+// La souche : une vraie photo qui pourrit à chaque achat (le bois brunit et s'assombrit,
+// puis une vieille souche couverte de mousse et de polypores remplace la jeune). pourriture = 0 → 1 jusqu'au niveau 200.
+function dessinerSouche(etat) {
+  const n = nombre(etat, "souche"), el = document.getElementById("souche");
+  el.hidden = n === 0;
+  if (!n) return;
+  const pourriture = Math.min(1, Math.sqrt(n / 200));
+  el.style.setProperty("--pourriture", pourriture.toFixed(3));
+  el.style.width = (40 + 14 * croissance(n)).toFixed(1) + "%";
+  // Petits champignons qui colonisent la souche (un tous les 25 exemplaires).
+  const r = hasard(77); let s = "";
+  const champis = Math.min(6, Math.floor(n / 25));
+  for (let i = 0; i < champis; i++) {
+    s += `<span class="mini sur-souche" style="left:${(15 + r() * 70).toFixed(0)}%;bottom:${(30 + r() * 25).toFixed(0)}%;` +
+      `width:${(9 + r() * 6).toFixed(0)}%;--teinte:25deg;--sens:${r() < 0.5 ? -1 : 1};--retard:${(r() * 3).toFixed(1)}s"></span>`;
+  }
+  document.getElementById("soucheDecor").innerHTML = s;
+}
+
 // Le mycélium lumineux sous le champignon : un filament de plus tous les quelques réseaux d'hyphes.
 function dessinerHyphes(etat) {
   const n = nombre(etat, "hyphes"), sym = aAchete(etat, "symbiose");
@@ -118,6 +158,8 @@ export function dessinerScene(etat) {
   const ere = ereActuelle(etat);
   changerFond(ere);
   dessinerJardin(etat);
+  dessinerMousse(etat);
+  dessinerSouche(etat);
   dessinerHyphes(etat);
   const zone = document.getElementById("zone");
   zone.classList.toggle("grand-chapeau", aAchete(etat, "chapeau"));

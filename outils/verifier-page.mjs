@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const page_url = new URL("../dist/index.html", import.meta.url).href;
 const dossier = process.argv[2] ?? "/tmp";
-const cle = "mycelium-sauvegarde-v2";
+const cle = "mycelium-sauvegarde-v3";
 const b = await chromium.launch();
 const ouvrir = async (init, viewport = { width: 1280, height: 860 }) => {
   const p = await b.newPage({ viewport });

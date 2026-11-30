@@ -11,7 +11,7 @@ import Decimal from "break_eternity.js";
 import { ERES, BATIMENTS, AMELIORATIONS, MUTATIONS, LIGNEES, PALIERS_BONUS } from "../src/donnees.js";
 import {
   nouvelEtat, effets, colonieVisible, prodUnitaire, ereActuelle, prixDe, aAchete, parSecondeTotale, cliquer,
-  avancer, acheterBatiment, acheterAmelioration, delaiLuciole, attraperLuciole, gainHorsLigne,
+  avancer, acheterBatiment, acheterAmelioration, ameliorationDisponible, delaiLuciole, attraperLuciole, gainHorsLigne,
   ancestralesAGagner, sporuler, mutationDisponible, acheterMutation, primordialesAGagner, fructifier,
 } from "../src/moteur.js";
 
@@ -46,7 +46,7 @@ function meilleurAchat() {
     proposer(unite.mul((n + 1) * sautPalier - n), prixDe(etat, b, e), () => acheterBatiment(etat, b, 1));
   }
   for (const a of AMELIORATIONS) {
-    if (aAchete(etat, a.id) || a.ere > ereActuelle(etat) || etat.spores.mul(20).lt(a.prix)) continue;
+    if (!ameliorationDisponible(etat, a) || etat.spores.mul(20).lt(a.prix)) continue;
     const apres = parSecondeTotale({ ...etat, achetees: [...etat.achetees, a.id] });
     proposer(apres.sub(avant).max(0), new Decimal(a.prix), () => acheterAmelioration(etat, a));
   }

@@ -1,7 +1,8 @@
 // Toutes les données du jeu. Pour ajouter du contenu, on ajoute une entrée ici.
 // Les chiffres d'équilibrage (prix, seuils, formules) sont réglés avec outils/simulateur.mjs.
 
-export const CLE = "mycelium-sauvegarde-v2"; // v2 : nouvelle courbe, les parties v1 repartent de zéro
+export const CLE = "mycelium-sauvegarde-v3"; // v3 : tous les chiffres ×10 (les parties v2 sont converties)
+export const CLE_PRECEDENTE = "mycelium-sauvegarde-v2";
 
 // ---- Ères ------------------------------------------------------------------
 // Une ère se débloque quand le total de spores récoltées depuis la dernière
@@ -17,7 +18,10 @@ export const ERES = [
 
 // ---- Colonies ----------------------------------------------------------------
 // Prix et production suivent une progression géométrique selon le rang de la colonie.
-export const PROGRESSION = { prixBase: 15, prixRatio: 13, prodBase: 0.1, prodRatio: 7 };
+// Tout est ×10 par rapport aux débuts du jeu (plus de 0,1 spore/s) : la mousse produit 1/s et coûte 150.
+export const PROGRESSION = { prixBase: 150, prixRatio: 13, prodBase: 1, prodRatio: 7 };
+// Spores gagnées par clic au départ (multiplié ensuite par les améliorations).
+export const CLIC_BASE = 10;
 // Hausse du prix à chaque achat, selon l'ère de la colonie : plus raide en fin de partie.
 export const CROISSANCE_ERE = [1.15, 1.15, 1.16, 1.17, 1.18, 1.19];
 
@@ -94,7 +98,7 @@ ERES.forEach((ere, i) => {
 // Leur prix suit celui des colonies de leur ère.
 const P = rang => PROGRESSION.prixBase * Math.pow(PROGRESSION.prixRatio, rang);
 export const AMELIORATIONS = [
-  { ere: 0, id: "chapeau",   nom: "Chapeau plus large",    desc: "Clic ×2",                      prix: 100,       effet: e => { e.multClic *= 2; } },
+  { ere: 0, id: "chapeau",   nom: "Chapeau plus large",    desc: "Clic ×2",                      prix: 1000,      effet: e => { e.multClic *= 2; } },
   { ere: 0, id: "lamelles",  nom: "Lamelles serrées",      desc: "Clic ×2",                      prix: P(1.5) * 3, effet: e => { e.multClic *= 2; } },
   { ere: 0, id: "pluie",     nom: "Pluie d'automne",       desc: "Toutes les colonies ×2",       prix: P(2.5),    effet: e => { e.multProd *= 2; } },
   { ere: 1, id: "symbiose",  nom: "Symbiose racinaire",    desc: "Le clic gagne 1 % de la production par seconde", prix: P(3.5), effet: e => { e.clicBonus += 0.01; } },
@@ -109,6 +113,22 @@ export const AMELIORATIONS = [
   { ere: 5, id: "vent",      nom: "Vent solaire",          desc: "Colonies du Cosmos ×3",        prix: P(13.5),   effet: e => { e.multEre[5] *= 3; } },
   { ere: 5, id: "big",       nom: "Grande sporulation",    desc: "Toutes les colonies ×5",       prix: P(15.3),   effet: e => { e.multProd *= 5; } },
 ];
+
+// Améliorations de colonie : chaque colonie en a 3, qui apparaissent quand on en possède assez.
+// Prix = 20 fois le prix de l'exemplaire « requis » (elles restent abordables au bon moment).
+export const NIVEAUX_COLONIE = [
+  { requis: 10,  nom: "Rosée nourricière", fois: 2 },
+  { requis: 50,  nom: "Sélection patiente", fois: 2 },
+  { requis: 150, nom: "Âge d'or",          fois: 3 },
+];
+for (const b of BATIMENTS) {
+  NIVEAUX_COLONIE.forEach((n, i) => AMELIORATIONS.push({
+    ere: b.ere, id: `${b.id}-${i + 1}`, colonie: b.id, requis: n.requis,
+    nom: `${n.nom} · ${b.nom}`, desc: `${b.nom} ×${n.fois} (débloquée à ${n.requis})`,
+    prix: b.prix * Math.pow(CROISSANCE_ERE[b.ere], n.requis) * 20,
+    effet: e => { e.multColonie[b.id] = (e.multColonie[b.id] ?? 1) * n.fois; },
+  }));
+}
 
 // ---- Paliers ---------------------------------------------------------------
 // À ces niveaux, la production de chaque exemplaire d'une colonie est multipliée
@@ -129,7 +149,7 @@ export const HORS_LIGNE = { taux: 0.5, maxHeures: 8 };
 // ---- Sporulation (prestige 1) ------------------------------------------------------
 // Gain = racine cubique du total récolté / diviseur. Chaque spore ancestrale gagnée
 // donne aussi +1 % de production pour toujours, même dépensée.
-export const SPORULATION = { seuil: 1e9, diviseur: 1e9, exposant: 1 / 3, bonusParAncestrale: 0.01 };
+export const SPORULATION = { seuil: 1e10, diviseur: 1e10, exposant: 1 / 3, bonusParAncestrale: 0.01 };
 
 // ---- Arbre des mutations (acheté avec les spores ancestrales) --------------------
 // Trois branches. Chaque mutation demande la précédente de sa branche.

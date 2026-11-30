@@ -3,7 +3,7 @@
 // Les quantités de spores sont des Decimal (break_eternity.js) : elles peuvent dépasser 1e308.
 import Decimal from "break_eternity.js";
 import {
-  ERES, BATIMENTS, AMELIORATIONS, CROISSANCE_ERE, SPORULATION, BONUS_PALIER, PALIERS_BONUS,
+  ERES, BATIMENTS, AMELIORATIONS, CROISSANCE_ERE, SPORULATION, BONUS_PALIER, PALIERS_BONUS, CLIC_BASE,
   LUCIOLE, FRENESIE, HORS_LIGNE, MUTATIONS, LIGNEES, FRUCTIFICATION,
 } from "./donnees.js";
 
@@ -47,6 +47,12 @@ export function reparer(brut) {
   return e;
 }
 
+// Les parties de la version 2 avaient des chiffres 10 fois plus petits.
+export function convertirV2(etat) {
+  for (const cle of ["spores", "total", "totalHistorique"]) etat[cle] = etat[cle].mul(10);
+  return etat;
+}
+
 export const nombre = (etat, id) => etat.possedes[id] || 0;
 export const aAchete = (etat, id) => etat.achetees.includes(id);
 export const aMute = (etat, id) => etat.mutations.includes(id);
@@ -68,7 +74,7 @@ export function colonieVisible(etat, b) {
 // ---- Effets cumulés (améliorations, mutations, lignées, prestiges) ----------
 export function effets(etat) {
   const e = {
-    multClic: 1, multProd: 1, clicBonus: 0, multEre: ERES.map(() => 1),
+    multClic: 1, multProd: 1, clicBonus: 0, multEre: ERES.map(() => 1), multColonie: {},
     critChance: 0, critMult: 10, clicsAuto: 0,
     lucioleFrequence: 1, lucioleDuree: LUCIOLE.duree, lucioleMult: 1, essaim: 0, lucioleDoree: false,
     reducPrix: 1, bonusPalier: BONUS_PALIER,
@@ -110,7 +116,7 @@ export const multPalier = (etat, id, e = effets(etat)) =>
 export const prochainPalier = (etat, id) => PALIERS_BONUS.find(s => s > nombre(etat, id));
 
 export function prodUnitaire(etat, b, e = effets(etat)) {
-  return D(b.prod).mul(multPalier(etat, b.id, e) * e.multProd * e.multEre[b.ere])
+  return D(b.prod).mul(multPalier(etat, b.id, e) * e.multProd * e.multEre[b.ere] * (e.multColonie[b.id] ?? 1))
     .mul(e.multPrestige).mul(e.multFrenesie);
 }
 export function parSeconde(etat, e = effets(etat)) {
@@ -123,7 +129,7 @@ export function parSeconde(etat, e = effets(etat)) {
 }
 // Gain d'un clic normal (sans critique).
 export function parClic(etat, e = effets(etat)) {
-  return parSeconde(etat, e).mul(e.clicBonus).add(e.multClic).mul(e.multPrestige).mul(e.multFrenesie);
+  return parSeconde(etat, e).mul(e.clicBonus).add(CLIC_BASE * e.multClic).mul(e.multPrestige).mul(e.multFrenesie);
 }
 // Production totale par seconde, clics automatiques compris (moyenne des critiques incluse).
 export function parSecondeTotale(etat, e = effets(etat)) {
@@ -165,8 +171,14 @@ export function acheterBatiment(etat, b, k = 1) {
   return true;
 }
 
+// Une amélioration est proposée quand son ère est atteinte et, pour une amélioration de colonie,
+// quand on possède assez d'exemplaires de cette colonie.
+export function ameliorationDisponible(etat, a) {
+  if (aAchete(etat, a.id) || a.ere > ereActuelle(etat)) return false;
+  return !a.colonie || nombre(etat, a.colonie) >= a.requis;
+}
 export function acheterAmelioration(etat, a) {
-  if (etat.spores.lt(a.prix) || aAchete(etat, a.id) || a.ere > ereActuelle(etat)) return false;
+  if (etat.spores.lt(a.prix) || !ameliorationDisponible(etat, a)) return false;
   etat.spores = etat.spores.sub(a.prix);
   etat.achetees.push(a.id);
   return true;
