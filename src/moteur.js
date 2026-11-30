@@ -20,7 +20,7 @@ export function nouvelEtat() {
     // Temps
     frenesie: 0, derniereVisite: 0,
     stats: { clics: 0, lucioles: 0, critiques: 0 },
-    reglages: { son: true, musique: true, volume: 0.6, achat: 1 },
+    reglages: { son: true, musique: true, nature: true, volume: 0.6, achat: 1 },
   };
 }
 

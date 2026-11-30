@@ -6,9 +6,13 @@
   color-scheme: dark;
   --nuit: #14110c;                          /* fond de secours sous les photos */
   --verre: rgba(28, 24, 18, .46);           /* panneaux en verre dépoli */
-  --verre-fort: rgba(24, 20, 15, .72);
+  --verre-fort: rgba(24, 20, 15, .84);
+  --verre-opaque: rgba(20, 16, 11, .96);    /* barres fixes : rien ne doit se voir dessous */
   --verre-clair: rgba(255, 244, 222, .08);  /* cartes */
-  --verre-survol: rgba(255, 244, 222, .14);
+  --verre-survol: rgba(255, 244, 222, .2);
+  --verre-achetable: rgba(255, 236, 196, .14); /* carte qu'on peut acheter */
+  --bord-achetable: rgba(241, 207, 134, .75);
+  --verre-eteint: rgba(14, 11, 7, .38);       /* carte trop chère */
   --encre: #fbf4e6;                         /* texte */
   --brume: #d9cdb6;                         /* texte secondaire */
   --ombre: #a39882;                         /* texte éteint */
@@ -42,7 +46,7 @@ h3 { font-size: 1.35rem; }
 .photo {
   position: absolute; inset: -4%; background-size: cover; background-position: center 60%;
   opacity: 0; transition: opacity 2.5s ease;
-  filter: saturate(1.08) brightness(.78) contrast(1.04);
+  filter: saturate(1.08) brightness(.78) contrast(1.04) blur(1.6px);
   animation: respiration 48s ease-in-out infinite alternate;
 }
 .photo.visible { opacity: 1; }
@@ -96,9 +100,11 @@ body[data-ere="5"] .lumiere { background:
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px;
 }
 .barre {
-  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  position: sticky; top: 0; z-index: 5;
   display: flex; justify-content: space-between; align-items: center; gap: 12px;
-  padding-block: 14px 10px;
+  margin-inline: -16px; padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px;
+  background: var(--verre-opaque); backdrop-filter: var(--flou); -webkit-backdrop-filter: var(--flou);
+  border-bottom: 1px solid var(--filet);
 }
 .compteur {
   font-family: var(--f-titre); font-size: clamp(2.4rem, 9vw, 3.4rem); font-weight: 700; line-height: .95;
@@ -127,13 +133,30 @@ body[data-ere="5"] .lumiere { background:
 }
 .zone { position: relative; width: min(520px, 100%, 44svh * 1.15); aspect-ratio: 1.15; }
 .halo {
-  position: absolute; left: 50%; top: 46%; width: 92%; aspect-ratio: 1; transform: translate(-50%, -50%);
-  background: radial-gradient(circle, rgba(255, 226, 160, .42) 0%, rgba(255, 200, 150, .14) 38%, transparent 66%);
-  border-radius: 50%; animation: halo 5s ease-in-out infinite alternate; pointer-events: none;
+  /* Un rai de soleil qui tombe en biais sur le champignon, comme les rayons de la photo. */
+  position: absolute; left: 50%; top: -30%; width: 46%; height: 125%; transform: translateX(-30%) rotate(-24deg);
+  transform-origin: 50% 100%; pointer-events: none; mix-blend-mode: screen; filter: blur(18px);
+  background: linear-gradient(180deg, transparent, rgba(255, 226, 160, .22) 40%, rgba(255, 220, 150, .3) 85%, transparent);
+  animation: halo 7s ease-in-out infinite alternate;
 }
-.zone.lamelles .halo { background: radial-gradient(circle, rgba(255, 232, 170, .6) 0%, rgba(255, 190, 210, .2) 40%, transparent 68%); }
-.zone.en-frenesie .halo { background: radial-gradient(circle, rgba(255, 220, 120, .85) 0%, rgba(255, 170, 90, .3) 40%, transparent 70%); animation-duration: .8s; }
-@keyframes halo { from { opacity: .75; transform: translate(-50%, -50%) scale(.96); } to { opacity: 1; transform: translate(-50%, -50%) scale(1.04); } }
+.zone.lamelles .halo { background: linear-gradient(180deg, transparent, rgba(255, 232, 170, .3) 40%, rgba(255, 200, 210, .38) 85%, transparent); }
+.zone.en-frenesie .halo { background: linear-gradient(180deg, transparent, rgba(255, 220, 120, .5) 40%, rgba(255, 170, 90, .6) 85%, transparent); animation-duration: .8s; }
+@keyframes halo { from { opacity: .6; } to { opacity: 1; } }
+/* Le sol : un coin de mousse de la forêt, aux bords fondus dans la photo. Toujours là, il pose la scène. */
+.sol {
+  position: absolute; left: -45%; right: -45%; bottom: -18%; height: 46%; z-index: 0; pointer-events: none;
+  background: var(--img-mousse) center 30% / 70% auto repeat-x;
+  -webkit-mask-image: radial-gradient(50% 50% at 50% 55%, #000 30%, rgba(0, 0, 0, .55) 62%, transparent 100%);
+  mask-image: radial-gradient(50% 50% at 50% 55%, #000 30%, rgba(0, 0, 0, .55) 62%, transparent 100%);
+  filter: brightness(.5) saturate(.75) sepia(.25) blur(.6px);
+}
+/* L'air de la forêt par-dessus la scène : lumière chaude venue d'en haut à gauche, pied dans l'ombre. */
+.atmosphere {
+  position: absolute; inset: -10% -20% -20%; z-index: 5; pointer-events: none;
+  background:
+    radial-gradient(40% 35% at 30% 20%, rgba(255, 214, 150, .16), transparent 70%),
+    radial-gradient(55% 22% at 50% 98%, rgba(16, 14, 8, .55), transparent 75%);
+}
 .cible {
   position: absolute; left: 50%; bottom: 6%; width: 52%; aspect-ratio: 1036 / 1155; transform: translateX(-50%);
   border: 0; padding: 0; background: none; cursor: pointer; z-index: 2;
@@ -144,10 +167,14 @@ body[data-ere="5"] .lumiere { background:
   position: absolute; inset: 0; display: block;
   background: var(--img-champi) center bottom / contain no-repeat;
   transform-origin: 50% 100%;
-  filter: drop-shadow(0 0 18px rgba(255, 210, 150, .35)) drop-shadow(0 18px 18px rgba(0, 0, 0, .45));
-  animation: balance 6s ease-in-out infinite alternate;
+  /* Étalonné sur la photo : un peu moins saturé, plus chaud, éclairé par la gauche. La lueur dorée qui pulse
+     dit discrètement « touche-moi ». */
+  filter: saturate(.86) brightness(.92) sepia(.08) drop-shadow(-3px -2px 4px rgba(255, 220, 160, .25)) drop-shadow(0 0 var(--appel, 6px) rgba(255, 214, 140, .45));
+  animation: balance 6s ease-in-out infinite alternate, appel 3.2s ease-in-out infinite;
 }
-@keyframes balance { from { transform: rotate(-1.4deg); } to { transform: rotate(1.4deg); } }
+@keyframes balance { from { rotate: -1.4deg; } to { rotate: 1.4deg; } }
+@property --appel { syntax: "<length>"; inherits: false; initial-value: 6px; }
+@keyframes appel { 0%, 100% { --appel: 4px; } 50% { --appel: 16px; } }
 .cible.touche .heros { animation: touche .22s ease-out; }
 @keyframes touche {
   0% { transform: scale(1, 1); }
@@ -155,32 +182,41 @@ body[data-ere="5"] .lumiere { background:
   70% { transform: scale(.97, 1.04); }
   100% { transform: scale(1, 1); }
 }
-.cible:hover .heros { filter: drop-shadow(0 0 26px rgba(255, 220, 160, .6)) drop-shadow(0 18px 18px rgba(0, 0, 0, .45)) brightness(1.05); }
+.cible:hover .heros { scale: 1.025; filter: saturate(.95) brightness(1.02) sepia(.04) drop-shadow(-3px -2px 4px rgba(255, 220, 160, .3)) drop-shadow(0 0 20px rgba(255, 220, 150, .7)); }
+.heros { transition: scale .25s; }
+/* Un petit mot tant qu'on n'a presque pas cliqué. */
+.indice {
+  position: absolute; left: 50%; top: 2%; transform: translateX(-50%); z-index: 7; white-space: nowrap; pointer-events: none;
+  font-family: var(--f-titre); font-style: italic; font-size: 1.15rem; color: var(--or-vif);
+  text-shadow: 0 0 14px rgba(255, 214, 140, .8), 0 2px 8px rgba(0, 0, 0, .7);
+  animation: indice 2.4s ease-in-out infinite alternate;
+}
+@keyframes indice { from { opacity: .55; } to { opacity: 1; } }
 /* Tapis de mousse au pied du champignon : apparaît et s'épaissit avec les mousses achetées. */
 .tapis-mousse {
-  position: absolute; left: -6%; right: -6%; bottom: -4%; height: calc(12% + 16% * var(--mousse, 0));
+  position: absolute; left: -22%; right: -22%; bottom: -8%; height: calc(14% + 18% * var(--mousse, 0));
   opacity: var(--mousse, 0); z-index: 3; pointer-events: none;
-  background: var(--img-mousse) center / cover;
-  -webkit-mask-image: radial-gradient(closest-side, #000 35%, rgba(0, 0, 0, .6) 60%, transparent 100%);
-  mask-image: radial-gradient(closest-side, #000 35%, rgba(0, 0, 0, .6) 60%, transparent 100%);
-  filter: brightness(1.05) saturate(1.15);
+  background: var(--img-mousse) center 20% / 60% auto repeat-x;
+  -webkit-mask-image: radial-gradient(50% 50% at 50% 50%, #000 25%, rgba(0, 0, 0, .5) 60%, transparent 100%);
+  mask-image: radial-gradient(50% 50% at 50% 50%, #000 25%, rgba(0, 0, 0, .5) 60%, transparent 100%);
+  filter: brightness(.62) saturate(.9) contrast(.9);
   transition: opacity 1s, height 1s;
 }
 /* Ombre de contact : le champignon est posé, pas collé. */
 .zone::after {
-  content: ""; position: absolute; left: 30%; right: 30%; bottom: 3%; height: 9%; z-index: 1; pointer-events: none;
-  background: radial-gradient(closest-side, rgba(0, 0, 0, .6), transparent); filter: blur(4px);
+  content: ""; position: absolute; left: 22%; right: 22%; bottom: 2%; height: 12%; z-index: 1; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, .7), rgba(0, 0, 0, .25) 60%, transparent); filter: blur(6px);
 }
 .jardin { position: absolute; inset: 0; pointer-events: none; }
 #mousses { z-index: 3; }
 /* Une touffe de mousse : un morceau de la photo de mousse, découpé en coussin aux bords doux. */
 .touffe {
   position: absolute; aspect-ratio: 2.2; transform: translateX(-50%); transform-origin: 50% 100%;
-  background: var(--img-mousse) var(--pos, 50% 50%) / 260% auto;
-  border-radius: 50% 50% 12% 12% / 90% 90% 10% 10%;
-  -webkit-mask-image: radial-gradient(60% 70% at 50% 75%, #000 55%, transparent 100%);
-  mask-image: radial-gradient(60% 70% at 50% 75%, #000 55%, transparent 100%);
-  filter: brightness(calc(1.25 * var(--clarte, 1))) saturate(1.25) drop-shadow(0 -2px 6px rgba(190, 240, 130, .25));
+  background: var(--img-mousse) var(--pos, 50% 50%) / 300% auto;
+  border-radius: 50% 50% 30% 30% / 90% 90% 30% 30%;
+  -webkit-mask-image: radial-gradient(50% 60% at 50% 70%, #000 40%, transparent 100%);
+  mask-image: radial-gradient(50% 60% at 50% 70%, #000 40%, transparent 100%);
+  filter: brightness(calc(.6 * var(--clarte, 1))) saturate(.9) contrast(.9);
 }
 .touffe.neuf { animation: touffe 1s cubic-bezier(.3, 1.5, .5, 1) both; }
 @keyframes touffe { from { transform: translateX(-50%) scale(0, .2); opacity: 0; } }
@@ -189,16 +225,19 @@ body[data-ere="5"] .lumiere { background:
   position: absolute; left: 22%; bottom: 4%; width: 46%; aspect-ratio: 1.6;
   transform: translateX(-50%); z-index: 1; pointer-events: none; transition: width 1s;
 }
-.souche .bois { position: absolute; inset: 0; background: center bottom / contain no-repeat; transition: opacity 1.2s, filter 1.2s; }
+.souche .bois { position: absolute; inset: 0; background: center bottom / contain no-repeat; transition: opacity 1.2s, filter 1.2s;
+  -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent 100%); mask-image: linear-gradient(180deg, #000 78%, transparent 100%); }
+.souche::after { content: ""; position: absolute; left: 5%; right: 5%; bottom: -4%; height: 18%; z-index: -1;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, .6), transparent); filter: blur(5px); }
 .souche .jeune {
   background-image: var(--img-souche);
   opacity: clamp(0, calc(1 - (var(--pourriture, 0) - .45) * 4), 1);
-  filter: brightness(calc(1.05 - var(--pourriture, 0) * .45)) saturate(calc(1 - var(--pourriture, 0) * .4)) sepia(calc(var(--pourriture, 0) * .5)) drop-shadow(0 10px 10px rgba(0, 0, 0, .45));
+  filter: brightness(calc(.78 - var(--pourriture, 0) * .3)) saturate(calc(.85 - var(--pourriture, 0) * .3)) sepia(calc(.15 + var(--pourriture, 0) * .45)) drop-shadow(-2px -2px 4px rgba(255, 220, 160, .18));
 }
 .souche .vieux {
   background-image: var(--img-souche-vieille);
   opacity: clamp(0, calc((var(--pourriture, 0) - .4) * 4), 1);
-  filter: brightness(1.3) saturate(1.1) drop-shadow(0 0 14px rgba(200, 255, 160, .25)) drop-shadow(0 10px 10px rgba(0, 0, 0, .45));
+  filter: brightness(1.05) saturate(.95) sepia(.08) drop-shadow(-2px -2px 4px rgba(255, 220, 160, .18));
 }
 .decor-souche { position: absolute; inset: 0; }
 .touffe.sur-souche { position: absolute; }
@@ -208,14 +247,14 @@ body[data-ere="5"] .lumiere { background:
 .mini {
   position: absolute; aspect-ratio: 1036 / 1155; transform: translateX(-50%) scaleX(var(--sens));
   background: var(--img-champi) center bottom / contain no-repeat;
-  filter: hue-rotate(var(--teinte)) saturate(1.15) drop-shadow(0 6px 6px rgba(0, 0, 0, .4));
+  filter: hue-rotate(var(--teinte)) saturate(.9) brightness(.88) drop-shadow(0 4px 4px rgba(0, 0, 0, .45));
   transform-origin: 50% 100%;
   animation: balance-mini 5s ease-in-out var(--retard) infinite alternate;
 }
 .mini.neuf { animation: pousse .9s cubic-bezier(.3, 1.6, .5, 1) both, balance-mini 5s ease-in-out var(--retard) infinite alternate; }
 .mini.loin { filter: hue-rotate(var(--teinte)) saturate(.9) brightness(.72) blur(1.2px); }
 .mini.sombre { filter: hue-rotate(var(--teinte)) saturate(.6) brightness(.6) drop-shadow(0 6px 6px rgba(0, 0, 0, .4)); }
-.mini.lumineux { filter: hue-rotate(var(--teinte)) saturate(1.2) brightness(1.1) drop-shadow(0 0 8px var(--lueur)) drop-shadow(0 0 2px var(--lueur)); }
+.mini.lumineux { filter: hue-rotate(var(--teinte)) saturate(1.05) brightness(1) drop-shadow(0 0 8px var(--lueur)) drop-shadow(0 0 2px var(--lueur)); }
 .mini.loin.lumineux { filter: hue-rotate(var(--teinte)) brightness(.95) blur(1px) drop-shadow(0 0 8px var(--lueur)); }
 @keyframes pousse { from { transform: translateX(-50%) scaleX(var(--sens)) scaleY(0); opacity: 0; } }
 @keyframes balance-mini { from { rotate: -2deg; } to { rotate: 2deg; } }
@@ -244,7 +283,7 @@ body[data-ere="5"] .lumiere { background:
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
   padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
-  background: var(--verre-fort); backdrop-filter: var(--flou); -webkit-backdrop-filter: var(--flou); border-top: 1px solid var(--filet);
+  background: var(--verre-opaque); backdrop-filter: var(--flou); -webkit-backdrop-filter: var(--flou); border-top: 1px solid var(--filet);
 }
 .onglets button {
   position: relative; border: 0; background: none; cursor: pointer; min-height: 52px; border-radius: 14px;
@@ -284,11 +323,17 @@ body[data-ere="5"] .lumiere { background:
   background: var(--verre-clair); border: 1px solid var(--filet); border-radius: 18px; padding: 10px 12px;
   transition: transform .1s ease-out, background .2s, box-shadow .2s;
 }
-.colonie:hover:not(:disabled) { background: var(--verre-survol); box-shadow: 0 0 24px -10px var(--or); }
-.colonie:active:not(:disabled) { transform: scale(.985); }
-.colonie:disabled { cursor: default; }
-.colonie:disabled .prix { color: var(--ombre); }
-.colonie:disabled .icone { opacity: .6; }
+/* Ce qu'on peut acheter ressort (bord doré, fond plus clair) ; le reste est estompé. */
+.colonie:not(:disabled), .tuile:not(:disabled) {
+  background: var(--verre-achetable); border-color: var(--bord-achetable);
+  box-shadow: 0 0 22px -8px var(--or), inset 0 1px 0 rgba(255, 245, 225, .12);
+}
+.colonie:hover:not(:disabled), .tuile:hover:not(:disabled) { background: var(--verre-survol); box-shadow: 0 0 28px -6px var(--or); }
+.colonie:active:not(:disabled), .tuile:active:not(:disabled) { transform: scale(.985); }
+.colonie:disabled, .tuile:disabled { cursor: default; background: var(--verre-eteint); }
+.colonie:disabled > :not(.palier), .tuile:disabled > * { opacity: .5; }
+.colonie:disabled .prix, .tuile:disabled .prix { color: var(--ombre); }
+.colonie:disabled .icone { filter: grayscale(.7); }
 .icone { grid-row: span 2; width: 52px; height: 52px; }
 .colonie .nom { font-weight: 500; min-width: 0; font-size: 1rem; }
 .colonie .prod { color: var(--brume); font-size: .82rem; grid-column: 2; min-width: 0; }
@@ -311,8 +356,7 @@ body[data-ere="5"] .lumiere { background:
   display: flex; flex-direction: column; gap: 4px; text-align: left; cursor: pointer; min-width: 0;
   background: var(--verre-clair); border: 1px solid var(--filet); border-radius: 16px; padding: 10px 12px;
 }
-.tuile:not(:disabled) { border-color: rgba(241, 207, 134, .6); box-shadow: 0 0 22px -8px var(--or); }
-.tuile:disabled { cursor: default; opacity: .65; }
+
 .tuile .nom { font-weight: 500; }
 .tuile .desc { font-size: .8rem; color: var(--brume); flex: 1; }
 
@@ -350,8 +394,10 @@ body[data-ere="5"] .lumiere { background:
 .mutation.acquise { border-color: var(--rose); background: rgba(242, 179, 198, .16); }
 .mutation.acquise .cout { color: var(--sauge); }
 .mutation.acquise + .mutation::before { background: var(--rose); box-shadow: 0 0 6px var(--rose); }
-.mutation.verrouillee { opacity: .45; cursor: default; }
-.mutation.dispo { border-color: var(--rose); box-shadow: 0 0 18px -6px var(--rose); }
+.mutation:disabled:not(.acquise) { cursor: default; background: var(--verre-eteint); }
+.mutation:disabled:not(.acquise) > * { opacity: .55; }
+.mutation.verrouillee > * { opacity: .4; }
+.mutation.dispo { border-color: var(--rose); background: rgba(242, 179, 198, .2); box-shadow: 0 0 20px -4px var(--rose); }
 
 /* ---- Évolution ------------------------------------------------------------ */
 .eres, .lignees, .credits { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -429,19 +475,25 @@ body[data-ere="5"] .lumiere { background:
 
 /* ---- Grand écran : scène à gauche, panneau à droite ----------------------- */
 @media (min-width: 900px) {
-  .appli { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); column-gap: 36px; padding-bottom: 32px; }
-  .barre { grid-column: 1 / -1; }
-  .scene-zone { position: sticky; top: 110px; align-self: start; grid-row: 2 / span 2; }
-  .zone { width: min(600px, 100%, 66svh * 1.15); }
-  .scene-zone { top: 96px; }
+  /* La page ne défile pas : la scène reste à gauche, posée en bas sur le sol de la forêt ;
+     à droite, les onglets en haut et seul le panneau défile en dessous. */
+  html, body { height: 100%; overflow: hidden; }
+  .appli {
+    height: 100svh; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 36px; row-gap: 12px; padding-bottom: 0;
+  }
+  .barre { grid-column: 1; grid-row: 1; position: static; margin: 0; padding: 18px 0 0; background: none; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .scene-zone { grid-column: 1; grid-row: 2; min-height: 0; justify-content: flex-start; }
+  .zone { width: min(640px, 100%, (100svh - 190px) * 1.15); margin-top: auto; margin-bottom: 2svh; }
   .onglets {
-    position: sticky; top: 96px; grid-column: 2; grid-row: 2; align-self: start;
-    border: 1px solid var(--filet); border-radius: 999px; padding: 5px; z-index: 4; background: var(--verre);
+    position: static; grid-column: 2; grid-row: 1; align-self: end;
+    border: 1px solid var(--filet); border-radius: 999px; padding: 5px; background: var(--verre-fort);
   }
   .onglets button { flex-direction: row; gap: 6px; font-size: .85rem; min-height: 42px; border-radius: 999px; }
   .onglets svg { width: 18px; height: 18px; }
   .point { top: 6px; right: 8px; }
-  .panneau { grid-column: 2; grid-row: 3; padding: 18px; }
+  .panneau { grid-column: 2; grid-row: 2; padding: 18px; overflow-y: auto; margin-bottom: 18px; overscroll-behavior: contain;
+    scrollbar-width: thin; scrollbar-color: rgba(241, 207, 134, .4) transparent; }
   .colonie .desc { display: block; grid-column: 2; font-size: .8rem; color: var(--ombre); }
   .toasts { top: auto; bottom: 28px; left: 25%; flex-direction: column-reverse; }
 }
@@ -449,7 +501,7 @@ body[data-ere="5"] .lumiere { background:
 @media (prefers-reduced-motion: reduce) {
   .flottant { animation-duration: .01s; }
   .jauge span { transition: none; }
-  .photo, .rayons i, .brume-sol, .halo, .heros, .mini, .hyphes path, .luciole, .toast, .point { animation: none; }
+  .photo, .rayons i, .brume-sol, .halo, .heros, .indice, .mini, .hyphes path, .luciole, .toast, .point { animation: none; }
   .luciole { transition: opacity .6s; }
 }
 [hidden] { display: none !important; }

@@ -99,6 +99,9 @@ for (let jour = 0; jour < JOURS; jour++) {
   etat.total = etat.total.add(absent.gain);
   acheterTantQuePossible();
   prestiges(jour + 1);
+  if (process.env.DETAIL) console.log(`jour ${jour + 1} · ère ${ereActuelle(etat)} · ${etat.sporulations} sporul. · `
+    + `${etat.ancestralesGagnees.toExponential(2)} anc. · ${etat.primordiales} prim. · ${etat.mutations.length} mut. · `
+    + `prod ${parSecondeTotale(etat).toExponential(2)}/s · mousses ${etat.possedes.mousse ?? 0}`);
 }
 
 const jours = t => t < 1 ? `${Math.round(t * 24 * 60)} min (jour 1)` : `jour ${Math.floor(t) + 1}`;

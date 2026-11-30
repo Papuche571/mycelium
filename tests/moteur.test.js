@@ -138,7 +138,7 @@ describe("ères et sporulation", () => {
 
   it("la sporulation garde les ancestrales et remet le reste à zéro", () => {
     const etat = nouvelEtat();
-    gagner(etat, SPORULATION.diviseur * 1000); etat.possedes.mousse = 100;
+    gagner(etat, SPORULATION.diviseur * 1e5); // (1e5)^0,2 = 10 etat.possedes.mousse = 100;
     expect(ancestralesAGagner(etat)).toBe(10);
     const suivant = sporuler(etat);
     expect(suivant.ancestrales).toBe(10);
@@ -205,7 +205,7 @@ describe("lignées et Grande Fructification", () => {
     etat.ancestralesGagnees = FRUCTIFICATION.diviseur * 16;
     expect(fructificationPossible(etat)).toBe(true);
     const suivant = fructifier(etat);
-    expect(suivant.primordiales).toBe(2);
+    expect(suivant.primordiales).toBe(4); // racine de 16
     expect(suivant.recordSporulations).toBe(60);
     expect(suivant.ancestrales).toBe(0);
     expect(suivant.mutations).toEqual([]);

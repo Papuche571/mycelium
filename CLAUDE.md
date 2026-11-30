@@ -17,7 +17,8 @@ Projet d'apprentissage de Claude Code : on avance par petites étapes.
   `src/interface.js` : onglets, cartes, toasts, luciole.
 - `src/images.js` + `src/images/*.webp` : les photos et leurs crédits. Uniquement des images du domaine public
   ou CC0 (vérifier la licence sur Wikimedia Commons), préparées avec `outils/preparer-images.py`.
-- `src/icones.js` : pastilles des colonies. `src/sons.js` : sons synthétisés (Web Audio, aucun fichier).
+- `src/icones.js` : pastilles des colonies. `src/sons.js` : sons synthétisés (Web Audio, aucun fichier) : effets,
+  bruits de la forêt (vent, oiseaux ; grillons et chouette dans les ères 5-6) et musique mystique (ré dorien).
   `src/particules.js` : spores lumineuses au clic (canvas). `src/main.js` : démarrage.
 - `tests/` : tests Vitest du moteur. `outils/verifier-page.mjs` : vérification dans un navigateur.
 - `outils/simulateur.mjs` : un joueur automatique (1 h par jour + hors-ligne) pour vérifier l'équilibrage :
@@ -44,6 +45,11 @@ Projet d'apprentissage de Claude Code : on avance par petites étapes.
   sinon les anciennes parties obtiennent `undefined` → NaN → « undefined » à l'écran.
 
 ## Scène qui évolue
+- Intégration dans la photo : fond légèrement flou (profondeur de champ), sol de mousse aux bords fondus (`.sol`),
+  objets étalonnés (moins saturés, plus chauds), rai de lumière (`.halo`) et voile `.atmosphere` par-dessus.
+  Le champignon pulse doucement d'une lueur dorée pour montrer qu'on peut cliquer.
+- Grand écran : la page ne défile pas, seul le panneau de droite défile (onglets au-dessus). Téléphone : barres opaques.
+- Cartes : achetable = bord doré et fond clair, trop cher = estompé (`--verre-achetable`, `--verre-eteint`).
 - `dessinerScene()` met à jour la scène après chaque achat, pas à chaque tick. Le mouvement continu
   (rayons, balancement, lucioles…) est en CSS et dans `vivant.js`, et respecte « réduire les animations ».
 - Fond : une photo par ère (`IMAGES.eres`), fondu enchaîné au changement d'ère.
@@ -76,12 +82,14 @@ Projet d'apprentissage de Claude Code : on avance par petites étapes.
   par achat de `CROISSANCE_ERE` (plus forte dans les ères tardives).
 
 ## Prestiges
-- Sporulation (`SPORULATION`) : dès 10 Md récoltées, gain `floor((total / 1e10)^(1/3))` spores ancestrales.
+- Sporulation (`SPORULATION`) : dès 10 Md récoltées, gain `floor((total / 1e9)^0,2)` spores ancestrales.
+  Ne pas remonter l'exposant : au-delà de ~0,24 la boucle « ancestrales → production → ancestrales » s'emballe
+  (la v3 à 1/3 donnait 1e18 ancestrales au jour 20).
   Chaque ancestrale **gagnée** donne +1 % de production (même dépensée) ; elles se dépensent en mutations.
 - Mutations (`MUTATIONS`, 3 branches de 8) : gardées pour toujours, chacune demande la précédente de sa branche.
 - Lignées (`LIGNEES`) : après N sporulations, une nouvelle colonie apparaît juste après une colonie existante.
-- Grande Fructification (`FRUCTIFICATION`) : après 50 sporulations en Cosmos ; remet aussi à zéro
-  ancestrales et mutations, donne des spores primordiales (+25 % de tout chacune).
+- Grande Fructification (`FRUCTIFICATION`) : après 10 sporulations en Cosmos ; remet aussi à zéro
+  ancestrales et mutations, donne `floor(sqrt(ancestrales gagnées / 100))` spores primordiales (+25 % de tout chacune).
 - Hors-ligne (`HORS_LIGNE`) : 50 % de la production, 8 h max (les mutations améliorent les deux).
 
 ## Paliers
@@ -91,7 +99,8 @@ Projet d'apprentissage de Claude Code : on avance par petites étapes.
 
 ## Équilibrage
 - Échelle : tout est ×10 depuis la v3 (mousse : 150 spores, 1/s ; clic : 10 via `CLIC_BASE`). Pas de 0,1.
-- Simulateur (v3) : 1re Sporulation ~jour 3, Cosmos ~jour 10, 1re Fructification ~jour 20.
+- Simulateur (v4) : 1re Sporulation ~jour 3, Cosmos ~jour 9, 1re Fructification ~jour 26, puis une tous les ~10 jours.
+  `DETAIL=1 node outils/simulateur.mjs 30` affiche l'état jour par jour (pour repérer un emballement).
 - Sauvegarde actuelle : clé `mycelium-sauvegarde-v3`. Une partie v2 est reprise et convertie (`convertirV2`, spores ×10).
 
 ## Façon de travailler

@@ -51,8 +51,8 @@ for nom, cote, rognage_gauche in [("souche", 700, 95), ("souche-vieille", 800, 0
     s = s.crop(s.getbbox())
     reduire(s, cote).save(sortie / f"{nom}.webp", "WEBP", quality=80, method=6)
 
-# 4. La mousse : une bande horizontale, bords adoucis, qui se répète en largeur.
+# 4. La mousse : le tapis de mousse ensoleillé au sol de la photo (vignette 1920 px), sans les troncs.
 im = Image.open(source / "mousse.jpg").convert("RGB")
-im = reduire(im, 900)
-im.save(sortie / "mousse.webp", "WEBP", quality=72, method=6)
+im = im.crop((960, 820, 1500, 1280))
+im.resize((1000, round(1000 * im.height / im.width)), Image.LANCZOS).save(sortie / "mousse.webp", "WEBP", quality=74, method=6)
 print("Images prêtes dans", sortie)

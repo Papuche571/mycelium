@@ -17,7 +17,7 @@ import { dessinerScene, initScene } from "./scene.js";
 import { initVivant } from "./vivant.js";
 import { CREDITS } from "./images.js";
 import { icone } from "./icones.js";
-import { sons, reveiller, appliquerReglages } from "./sons.js";
+import { sons, reveiller, appliquerReglages, reglerAmbiance } from "./sons.js";
 import { initParticules, emettre } from "./particules.js";
 
 // L'état de la partie en cours, remplaçable (Sporulation, recommencer…).
@@ -240,7 +240,7 @@ export function rendre() {
     etat.mutations.length, etat.sporulations, etat.fructifications, Math.floor(etat.ancestrales)].join("|");
   if (sig !== signature) {
     if (ere > ereAffichee && ereAffichee >= 0) { sons.nouvelleEre(); annoncer(`Nouvelle ère : ${ERES[ere].nom} !`); }
-    ereAffichee = ere; signature = sig;
+    ereAffichee = ere; signature = sig; reglerAmbiance(ere);
     if (onglet === "colonies") construireColonies();
     if (onglet === "ameliorations") construireAmeliorations();
     if (onglet === "mutations") construireArbre();
@@ -252,6 +252,7 @@ export function rendre() {
   $("compteur").textContent = joli(etat.spores);
   $("parSeconde").textContent = joli(parSecondeTotale(etat, e));
   $("parClic").textContent = joli(parClic(etat, e));
+  $("indice").hidden = !etat.totalHistorique.lt(100); // un petit mot pour les tout premiers clics
   $("pastilleAncestrales").hidden = !etat.ancestralesGagnees;
   $("nbAncestrales").textContent = joli(etat.ancestrales);
   $("pastillePrimordiales").hidden = !etat.primordiales;
@@ -360,12 +361,12 @@ export function brancherInterface() {
   $("reset").innerHTML = "<span>Effacer la partie</span>";
 
   const r = etat().reglages;
-  $("optSon").checked = r.son; $("optMusique").checked = r.musique; $("optVolume").value = r.volume;
+  $("optSon").checked = r.son; $("optMusique").checked = r.musique; $("optNature").checked = r.nature; $("optVolume").value = r.volume;
   const majSon = () => {
-    Object.assign(etat().reglages, { son: $("optSon").checked, musique: $("optMusique").checked, volume: Number($("optVolume").value) });
+    Object.assign(etat().reglages, { son: $("optSon").checked, musique: $("optMusique").checked, nature: $("optNature").checked, volume: Number($("optVolume").value) });
     reveiller(); appliquerReglages(etat().reglages);
   };
-  for (const id of ["optSon", "optMusique", "optVolume"]) $(id).addEventListener("input", majSon);
+  for (const id of ["optSon", "optNature", "optMusique", "optVolume"]) $(id).addEventListener("input", majSon);
   $("fermerHorsLigne").addEventListener("click", () => { $("modaleHorsLigne").hidden = true; sons.attraper(); });
 
   brancherTriche();

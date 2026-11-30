@@ -57,16 +57,16 @@ export const LIGNEES = [
   { sporulations: 5,   id: "cordyceps",  nom: "Cordyceps",       apres: "lichen",
     colonie: { id: "cordyceps", nom: "Cordyceps des insectes", desc: "Un parasite qui fait travailler les insectes pour lui." },
     effetDesc: "+5 % de chance de clic critique", effet: e => { e.critChance += 0.05; } },
-  { sporulations: 10,  id: "moisissures", nom: "Moisissures",    apres: "armillaire",
+  { sporulations: 8,   id: "moisissures", nom: "Moisissures",    apres: "armillaire",
     colonie: { id: "penicillium", nom: "Colonie de Penicillium", desc: "Une moisissure qui a changé la médecine." },
     effetDesc: "Colonies 5 % moins chères", effet: e => { e.reducPrix *= 0.95; } },
-  { sporulations: 20,  id: "levures",    nom: "Levures",         apres: "nuages",
+  { sporulations: 12,  id: "levures",    nom: "Levures",         apres: "nuages",
     colonie: { id: "fermentation", nom: "Cuve de fermentation", desc: "Des milliards de levures qui travaillent sans dormir." },
     effetDesc: "Production hors-ligne jusqu'à 24 h", effet: e => { e.horsLigneMaxH = Math.max(e.horsLigneMaxH, 24); } },
-  { sporulations: 50,  id: "radiotrophes", nom: "Radiotrophes",  apres: "gaia",
+  { sporulations: 16,  id: "radiotrophes", nom: "Radiotrophes",  apres: "gaia",
     colonie: { id: "reacteur", nom: "Champignons de réacteur", desc: "Ils se nourrissent de radiations, comme à Tchernobyl." },
     effetDesc: "Colonies de la Planète ×3", effet: e => { e.multEre[4] *= 3; } },
-  { sporulations: 100, id: "stellaires", nom: "Stellaires",      apres: "galaxie",
+  { sporulations: 20,  id: "stellaires", nom: "Stellaires",      apres: "galaxie",
     colonie: { id: "etoile", nom: "Spores d'étoile", desc: "Des spores nées dans le cœur d'une étoile." },
     effetDesc: "Toute la production ×5", effet: e => { e.multProd *= 5; } },
 ];
@@ -147,9 +147,9 @@ export const FRENESIE = { chance: 0.08, mult: 7, duree: 30 };
 export const HORS_LIGNE = { taux: 0.5, maxHeures: 8 };
 
 // ---- Sporulation (prestige 1) ------------------------------------------------------
-// Gain = racine cubique du total récolté / diviseur. Chaque spore ancestrale gagnée
+// Gain = (total récolté / diviseur) ^ 0,2. Exposant volontairement bas : plus haut, la partie s'emballe. Chaque spore ancestrale gagnée
 // donne aussi +1 % de production pour toujours, même dépensée.
-export const SPORULATION = { seuil: 1e10, diviseur: 1e10, exposant: 1 / 3, bonusParAncestrale: 0.01 };
+export const SPORULATION = { seuil: 1e10, diviseur: 1e9, exposant: 0.2, bonusParAncestrale: 0.01 };
 
 // ---- Arbre des mutations (acheté avec les spores ancestrales) --------------------
 // Trois branches. Chaque mutation demande la précédente de sa branche.
@@ -191,4 +191,4 @@ export const MUTATIONS = [
 // Possible après assez de Sporulations dans la partie en cours, une fois le Cosmos atteint.
 // Remet à zéro spores, ancestrales et mutations. Les lignées restent débloquées.
 // Gain = (ancestrales gagnées / diviseur) ^ exposant. Chaque spore primordiale donne +25 % de production, pour toujours.
-export const FRUCTIFICATION = { sporulationsMin: 50, ereMin: 5, diviseur: 1e7, exposant: 0.25, bonusParPrimordiale: 0.25 };
+export const FRUCTIFICATION = { sporulationsMin: 10, ereMin: 5, diviseur: 100, exposant: 0.5, bonusParPrimordiale: 0.25 };
