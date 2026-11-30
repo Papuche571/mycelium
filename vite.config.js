@@ -10,8 +10,10 @@ const titreEnHaut = {
     for (const f of Object.values(bundle)) {
       if (!f.fileName.endsWith(".html")) continue;
       const html = String(f.source);
-      const tete = html.match(/<title>.*?<\/title>\s*<meta name="claude:viewport-fit-sides"[^>]*>/s);
+      const tete = html.match(/<title>.*?<\/title>[^<]*<meta name="viewport"[^>]*>\s*<meta name="claude:viewport-fit-sides"[^>]*>/s);
       if (tete) f.source = tete[0] + "\n" + html.replace(tete[0], "");
+      // Vrai document HTML (sinon Safari passe en mode « quirks ») pour la version installée sur GitHub Pages.
+      if (!/^<!doctype/i.test(String(f.source))) f.source = '<!doctype html>\n<html lang="fr">\n' + f.source;
     }
   },
 };

@@ -1,6 +1,18 @@
 <title>Mycélium</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
+<!-- Si le jeu plante au démarrage (vieux navigateur, erreur…), on affiche l'erreur au lieu d'une page vide. -->
+<script>
+  addEventListener("error", function (ev) {
+    var b = document.getElementById("erreurDemarrage") || document.createElement("pre");
+    b.id = "erreurDemarrage";
+    b.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:99;margin:0;padding:10px;white-space:pre-wrap;" +
+      "font:12px monospace;background:#300;color:#fdd;border-radius:8px";
+    b.textContent += "Erreur : " + (ev.message || ev.type) + (ev.filename ? " (" + ev.filename.split("/").pop() + ":" + ev.lineno + ")" : "") + "\n" +
+      navigator.userAgent + "\n";
+    (document.body || document.documentElement).appendChild(b);
+  });
+</script>
 <!-- Installation sur l'écran d'accueil (iPhone / Android) : voir public/ -->
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icones/icone-180.png">
