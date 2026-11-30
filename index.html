@@ -1,4 +1,5 @@
 <title>Mycélium</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Jost:wght@400;500;600&display=swap">
@@ -48,6 +49,9 @@
     </div>
   </section>
 
+  <!-- Sur téléphone : la description de la tuile touchée (on la touche pour la fermer). -->
+  <button class="bulle" id="bulle" hidden aria-live="polite"></button>
+
   <nav class="onglets" role="tablist" aria-label="Menus">
     <button role="tab" id="tab-colonies" data-onglet="colonies" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 7 0 0 1 16 0z"/><path d="M10 12v7h4v-7"/></svg><span class="libelle">Colonies</span></button>
     <button role="tab" id="tab-ameliorations" data-onglet="ameliorations" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span class="libelle">Améliorer</span><span class="point" id="pointAmeliorations" hidden></span></button>
@@ -60,6 +64,7 @@
     <section class="vue" id="vue-colonies" role="tabpanel" aria-labelledby="tab-colonies">
       <div class="entete-vue">
         <h2>Colonies</h2>
+        <div class="pages-eres" id="pagesEres" role="group" aria-label="Ère affichée"></div>
         <div class="quantite" role="group" aria-label="Quantité à acheter">
           <button data-achat="1">×1</button><button data-achat="10">×10</button><button data-achat="100">×100</button><button data-achat="max">Max</button>
         </div>

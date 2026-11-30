@@ -16,7 +16,7 @@ import { sauver } from "./sauvegarde.js";
 import { dessinerScene, initScene, signalerAchat } from "./scene.js";
 import { initVivant } from "./vivant.js";
 import { CREDITS } from "./images.js";
-import { icone } from "./icones.js";
+import { icone, iconeGlyphe } from "./icones.js";
 import { sons, reveiller, appliquerReglages, reglerAmbiance } from "./sons.js";
 import { initParticules, emettre } from "./particules.js";
 
@@ -36,7 +36,7 @@ export function annoncer(texte, ton = "") {
 
 // ---- Onglets -----------------------------------------------------------------
 function choisirOnglet(nom) {
-  onglet = nom;
+  onglet = nom; fermerBulle();
   for (const b of document.querySelectorAll(".onglets button")) b.setAttribute("aria-selected", String(b.dataset.onglet === nom));
   for (const v of document.querySelectorAll(".vue")) v.hidden = v.id !== "vue-" + nom;
   signature = "";
@@ -60,6 +60,39 @@ function surClic(ev) {
   const p = $("particules").getBoundingClientRect();
   emettre(x + z.left - p.left, y + z.top - p.top, critique ? { nombre: 30, vitesse: 1.6 } : { nombre: 9 });
   rendre();
+}
+
+// Une tuile qu'on ne peut pas encore acheter reste touchable (pour lire sa description), mais estompée.
+function indispo(btn, oui) { btn.classList.toggle("indispo", oui); btn.setAttribute("aria-disabled", String(oui)); }
+
+// ---- Tuiles en deux temps (téléphone) ---------------------------------------------------
+// Sur téléphone, tout tient dans l'écran : chaque colonie, amélioration ou mutation est une petite tuile.
+// 1er appui : sa description s'affiche dans la bulle. 2e appui sur la même tuile : on achète.
+// Appui sur la bulle : elle se ferme. Sur grand écran, un clic achète directement (tout est déjà écrit).
+const mobile = matchMedia("(max-width: 899px)");
+let choix = null; // { id, info } : la tuile choisie et de quoi remplir sa bulle
+function tuileDeuxTemps(btn, info, acheter) {
+  btn.addEventListener("click", () => {
+    if (!mobile.matches) return acheter();
+    if (choix?.id === btn.id) { acheter(); majBulle(); return; }
+    choix = { id: btn.id, info }; marquerChoix(); majBulle();
+  });
+}
+function fermerBulle() { choix = null; marquerChoix(); majBulle(); }
+function marquerChoix() {
+  for (const el of document.querySelectorAll(".choisie")) el.classList.remove("choisie");
+  if (choix) $(choix.id)?.classList.add("choisie");
+}
+let bulleAffichee = "";
+function majBulle() {
+  const b = $("bulle");
+  if (!choix || !mobile.matches || !$(choix.id)) { b.hidden = true; bulleAffichee = ""; return; }
+  const i = choix.info();
+  const html = `<span class="bulle-titre">${i.titre}</span><span class="bulle-texte">${i.texte}</span>` +
+    `<span class="bulle-bas"><span class="bulle-prix${i.peut ? "" : " cher"}">${i.prix}</span>` +
+    `<span class="bulle-aide">${i.peut ? "Touche encore pour acheter" : "Pas encore assez"} · ici pour fermer</span></span>`;
+  if (html !== bulleAffichee) { b.innerHTML = html; bulleAffichee = html; }
+  b.hidden = false;
 }
 
 // ---- Colonies ----------------------------------------------------------------------
@@ -88,36 +121,55 @@ function marquerCarte(b, combien) {
   carte.querySelector(".droite")?.append(f); setTimeout(() => f.remove(), 900);
 }
 
+// Sur téléphone, une seule ère à la fois (pastilles 1, 2, 3…) pour que tout tienne sans défiler.
+let ereVue = null, ereVueMax = -1;
 function construireColonies() {
   const etat = jeu.etat, ere = ereActuelle(etat), e = effets(etat);
+  if (ere > ereVueMax) { ereVue = ere; ereVueMax = ere; } // nouvelle ère : on y va
+  if (ereVue > ere) ereVue = ere; // après une Sporulation
   const zone = $("batiments");
   zone.innerHTML = "";
+  $("pagesEres").innerHTML = ERES.slice(0, ere + 1).map((er, i) =>
+    `<button data-page="${i}" aria-pressed="${i === ereVue}" title="${er.nom}" style="--teinte:${er.teinte}">${i + 1}</button>`).join("");
+  for (const p of $("pagesEres").children) p.addEventListener("click", () => {
+    ereVue = Number(p.dataset.page); fermerBulle(); signature = ""; rendre();
+  });
   ERES.forEach((er, i) => {
     if (i > ere) return;
     const t = document.createElement("p");
-    t.className = "titre-ere"; t.textContent = `Ère ${i + 1} · ${er.nom}`;
+    t.className = "titre-ere" + (i === ereVue ? "" : " hors-page"); t.textContent = `Ère ${i + 1} · ${er.nom}`;
     zone.appendChild(t);
     for (const b of BATIMENTS.filter(b => b.ere === i && colonieVisible(etat, b))) {
       const btn = document.createElement("button");
-      btn.className = "colonie"; btn.id = "b-" + b.id;
+      btn.className = "colonie" + (i === ereVue ? "" : " hors-page"); btn.id = "b-" + b.id;
       btn.innerHTML = `${icone(b.id, er.teinte)}
         <span class="nom">${b.nom}</span>
         <span class="droite"><span class="nb"></span><span class="prix"></span></span>
         <span class="prod"></span>
         <span class="desc">${b.desc}</span>
         <span class="palier"><span class="palier-texte"></span><span class="jauge"><span></span></span></span>`;
-      btn.addEventListener("click", () => surAchatColonie(b));
+      tuileDeuxTemps(btn, () => infoColonie(b), () => surAchatColonie(b));
       zone.appendChild(btn);
     }
   });
   const suivante = ERES[ere + 1];
   if (suivante) {
     const v = document.createElement("div");
-    v.className = "verrou";
-    v.innerHTML = `<span>Prochaine ère : <b>${suivante.nom}</b>. ${suivante.desc}</span>
+    v.className = "verrou" + (ereVue === ere ? "" : " hors-page");
+    v.innerHTML = `<span>Prochaine ère : <b>${suivante.nom}</b>.<span class="verrou-desc"> ${suivante.desc}</span></span>
       <span id="verrouTexte"></span><span class="jauge"><span id="verrouJauge"></span></span>`;
     zone.appendChild(v);
   }
+  marquerChoix();
+}
+function infoColonie(b) {
+  const etat = jeu.etat, e = effets(etat), n = nombre(etat, b.id), k = quantiteVoulue(b, e), cout = coutMultiple(etat, b, k, e);
+  const p = prochainPalier(etat, b.id);
+  return {
+    titre: `${b.nom} · ${n}`,
+    texte: `${b.desc} +${joli(prodUnitaire(etat, b, e))}/s chacune.` + (p ? ` Palier ${p} : ×${e.bonusPalier}.` : ""),
+    prix: (k > 1 ? `×${k} · ` : "") + joli(cout), peut: etat.spores.gte(cout),
+  };
 }
 function majColonies(e) {
   const etat = jeu.etat;
@@ -128,7 +180,7 @@ function majColonies(e) {
     btn.querySelector(".nb").textContent = n;
     btn.querySelector(".prix").textContent = (k > 1 ? `×${k} · ` : "") + joli(cout);
     btn.querySelector(".prod").textContent = `+${joli(prodUnitaire(etat, b, e))}/s chacune`;
-    btn.disabled = etat.spores.lt(cout);
+    indispo(btn, etat.spores.lt(cout));
     const p = prochainPalier(etat, b.id);
     const avant = [0, ...PALIERS_BONUS].filter(s => s <= n).pop();
     btn.querySelector(".palier-texte").textContent = p ? `Palier ${p} : ×${e.bonusPalier}` : "Paliers terminés";
@@ -150,13 +202,17 @@ function construireAmeliorations() {
   for (const a of liste) {
     const btn = document.createElement("button");
     btn.className = "tuile"; btn.id = "a-" + a.id;
-    btn.innerHTML = `<span class="nom">${a.nom}</span><span class="desc">${a.desc}</span><span class="prix">${joli(a.prix)}</span>`;
-    btn.addEventListener("click", () => {
-      if (acheterAmelioration(jeu.etat, a)) { sons.amelioration(); annoncer(`${a.nom} : ${a.desc}`); rendre(); }
+    const b = a.colonie && BATIMENTS.find(c => c.id === a.colonie), teinte = ERES[a.ere ?? b?.ere ?? 0].teinte;
+    const pictogramme = b ? icone(b.id, ERES[b.ere].teinte)
+      : iconeGlyphe(/clic/i.test(a.desc) ? "clic" : /luciole/i.test(a.desc) ? "luciole" : "soleil", teinte);
+    btn.innerHTML = `${pictogramme}<span class="nom">${a.nom}</span><span class="desc">${a.desc}</span><span class="prix">${joli(a.prix)}</span>`;
+    tuileDeuxTemps(btn, () => ({ titre: a.nom, texte: a.desc, prix: joli(a.prix), peut: jeu.etat.spores.gte(a.prix) }), () => {
+      if (acheterAmelioration(jeu.etat, a)) { sons.amelioration(); annoncer(`${a.nom} : ${a.desc}`); fermerBulle(); rendre(); }
       else sons.refus();
     });
     zone.appendChild(btn);
   }
+  marquerChoix();
 }
 
 // ---- Mutations et prestiges ------------------------------------------------------------
@@ -166,20 +222,26 @@ function construireArbre() {
   for (const br of BRANCHES) {
     const col = document.createElement("div");
     col.className = "branche";
-    col.innerHTML = `<h3>${br.nom}<small>${br.desc}</small></h3>`;
+    const faites = MUTATIONS.filter(m => m.branche === br.id && aMute(etat, m.id)).length;
+    col.innerHTML = `<h3>${br.nom}<small>${br.desc} · ${faites}/8</small></h3>`;
     for (const m of MUTATIONS.filter(m => m.branche === br.id)) {
       const btn = document.createElement("button");
       const acquise = aMute(etat, m.id), dispo = mutationDisponible(etat, m);
       btn.className = "mutation " + (acquise ? "acquise" : dispo ? (etat.ancestrales >= m.cout ? "dispo" : "") : "verrouillee");
-      btn.disabled = !dispo || etat.ancestrales < m.cout;
+      indispo(btn, !dispo || etat.ancestrales < m.cout);
       btn.innerHTML = `<span class="nom">${m.nom}</span><span class="desc">${m.desc}</span><span class="cout">${acquise ? "Acquise" : joli(m.cout) + " ancestrales"}</span>`;
-      btn.addEventListener("click", () => {
-        if (acheterMutation(jeu.etat, m)) { sons.mutation(); annoncer(`Mutation : ${m.nom}`, "rose"); signature = ""; rendre(); }
+      btn.id = "m-" + m.id;
+      if (dispo && !acquise) btn.classList.add("prochaine"); // sur téléphone, seule la prochaine de chaque branche s'affiche
+      tuileDeuxTemps(btn, () => ({ titre: m.nom, texte: m.desc, prix: joli(m.cout) + " ancestrales", peut: jeu.etat.ancestrales >= m.cout }), () => {
+        if (aMute(jeu.etat, m.id) || !mutationDisponible(jeu.etat, m)) return;
+        if (acheterMutation(jeu.etat, m)) { sons.mutation(); annoncer(`Mutation : ${m.nom}`, "rose"); fermerBulle(); signature = ""; rendre(); }
       });
       col.appendChild(btn);
     }
+    if (faites === 8) col.insertAdjacentHTML("beforeend", '<p class="branche-finie">Branche complète</p>');
     zone.appendChild(col);
   }
+  marquerChoix();
 }
 
 // Bouton en deux temps : premier clic arme, second clic confirme (confirm() est bloqué dans un artifact).
@@ -274,9 +336,10 @@ export function rendre() {
   $("pointAmeliorations").hidden = !ameliorationsVisibles(etat).some(a => etat.spores.gte(a.prix));
   $("pointMutations").hidden = !(MUTATIONS.some(m => mutationDisponible(etat, m) && etat.ancestrales >= m.cout) || ancestralesAGagner(etat) >= Math.max(1, etat.ancestralesGagnees));
   if (onglet === "colonies") majColonies(e);
-  if (onglet === "ameliorations") for (const a of AMELIORATIONS) { const b = $("a-" + a.id); if (b) b.disabled = etat.spores.lt(a.prix); }
+  if (onglet === "ameliorations") for (const a of AMELIORATIONS) { const b = $("a-" + a.id); if (b) indispo(b, etat.spores.lt(a.prix)); }
   if (onglet === "mutations") majPrestiges();
   if (onglet === "evolution") majStats();
+  if (choix) majBulle();
   document.title = joli(etat.spores) + " spores · Mycélium";
 }
 
@@ -381,6 +444,8 @@ export function brancherInterface() {
   $("fermerHorsLigne").addEventListener("click", () => { $("modaleHorsLigne").hidden = true; sons.attraper(); });
 
   brancherTriche();
+  $("bulle").addEventListener("click", fermerBulle);
+  mobile.addEventListener("change", () => { fermerBulle(); signature = ""; rendre(); });
   programmerLuciole();
 }
 

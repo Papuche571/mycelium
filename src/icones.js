@@ -20,6 +20,10 @@ const G = {
   spirale: '<path d="M12 12c0-1.5 2-1.5 2 0s-1.5 3-3.5 2.5S8 11 10 9s6-1.5 6.5 2.5S14 18 10.5 17 5 12 7 8s9-4 11 1"/>',
   galaxie: '<ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(-20 12 12)"/><circle cx="12" cy="12" r="2"/>',
   etoile: '<path d="M12 3l2.5 6 6.5.5-5 4.2 1.6 6.3L12 16.6 6.4 20l1.6-6.3-5-4.2 6.5-.5z"/>',
+  // pour les améliorations générales
+  clic: '<path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10M12 9.5a1.5 1.5 0 0 1 3 0V11M15 10.5a1.5 1.5 0 0 1 3 0V15c0 3-2 6-6 6s-5.5-2-7-5l-1-2a1.5 1.5 0 0 1 2.5-1.5L9 15"/>',
+  soleil: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
+  luciole: '<ellipse cx="12" cy="13" rx="3" ry="5"/><path d="M12 8V5M9 10L5 7M15 10l4-3"/><circle cx="12" cy="16" r="1.4"/>',
 };
 const PAR_COLONIE = {
   mousse: "mousse", souche: "souche", hyphes: "hyphes", rond: "rond", foret: "arbre", morilliere: "morille",
@@ -34,5 +38,13 @@ export function icone(id, teinte) {
   return `<svg class="icone" viewBox="0 0 52 52" aria-hidden="true">
     <circle cx="26" cy="26" r="24" fill="${teinte}" fill-opacity=".18" stroke="${teinte}" stroke-width="1.5"/>
     <g transform="translate(14 14)" fill="none" stroke="${teinte}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${glyphe}</g>
+  </svg>`;
+}
+
+// Icône d'une amélioration générale : main (clic), luciole ou soleil (production).
+export function iconeGlyphe(cle, teinte) {
+  return `<svg class="icone" viewBox="0 0 52 52" aria-hidden="true">
+    <circle cx="26" cy="26" r="24" fill="${teinte}" fill-opacity=".18" stroke="${teinte}" stroke-width="1.5"/>
+    <g transform="translate(14 14)" fill="none" stroke="${teinte}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${G[cle]}</g>
   </svg>`;
 }

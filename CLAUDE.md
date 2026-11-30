@@ -51,7 +51,11 @@ Projet d'apprentissage de Claude Code : on avance par petites étapes.
 - Le tableau (`.tableau`) : photo de l'ère, rayons, canvas `vivant` et champignons dans un seul cadre. La zone des
   champignons suit la hauteur du tableau (`cqh`) ; si le tableau rétrécit, la photo se recadre (« zoom »), le grand
   champignon reste entier. Derrière l'interface, la même photo très floue (`#fondFlou`).
-- Grand écran : la page ne défile pas, seul le panneau de droite défile (onglets au-dessus). Téléphone : barres opaques.
+- Grand écran : la page ne défile pas, seul le panneau de droite défile (onglets au-dessus).
+- Téléphone (< 900 px) : rien ne défile. Compteur, tableau (prend la place restante), grille de tuiles, onglets.
+  Colonies : une page par ère (pastilles 1, 2, 3…). Améliorations : les 8 moins chères. Mutations : la prochaine de
+  chaque branche. `tuileDeuxTemps()` : 1er appui = description dans la bulle, 2e appui = achat, appui sur la bulle = fermer.
+  Les tuiles trop chères ont la classe `.indispo` (pas `disabled`, sinon on ne pourrait pas lire leur description).
 - Cartes : achetable = bord doré et fond clair, trop cher = estompé (`--verre-achetable`, `--verre-eteint`).
 - `dessinerScene()` met à jour la scène après chaque achat, pas à chaque tick. Le mouvement continu
   (rayons, balancement, lucioles…) est en CSS et dans `vivant.js`, et respecte « réduire les animations ».

@@ -362,16 +362,16 @@ body[data-ere="5"] .lumiere { background:
   transition: transform .1s ease-out, background .2s, box-shadow .2s;
 }
 /* Ce qu'on peut acheter ressort (bord doré, fond plus clair) ; le reste est estompé. */
-.colonie:not(:disabled), .tuile:not(:disabled) {
+.colonie:not(.indispo), .tuile:not(.indispo) {
   background: var(--verre-achetable); border-color: var(--bord-achetable);
   box-shadow: 0 0 22px -8px var(--or), inset 0 1px 0 rgba(255, 245, 225, .12);
 }
-.colonie:hover:not(:disabled), .tuile:hover:not(:disabled) { background: var(--verre-survol); box-shadow: 0 0 28px -6px var(--or); }
-.colonie:active:not(:disabled), .tuile:active:not(:disabled) { transform: scale(.985); }
-.colonie:disabled, .tuile:disabled { cursor: default; background: var(--verre-eteint); }
-.colonie:disabled > :not(.palier), .tuile:disabled > * { opacity: .5; }
-.colonie:disabled .prix, .tuile:disabled .prix { color: var(--ombre); }
-.colonie:disabled .icone { filter: grayscale(.7); }
+.colonie:hover:not(.indispo), .tuile:hover:not(.indispo) { background: var(--verre-survol); box-shadow: 0 0 28px -6px var(--or); }
+.colonie:active:not(.indispo), .tuile:active:not(.indispo) { transform: scale(.985); }
+.colonie.indispo, .tuile.indispo { cursor: default; background: var(--verre-eteint); }
+.colonie.indispo > :not(.palier), .tuile.indispo > * { opacity: .5; }
+.colonie.indispo .prix, .tuile.indispo .prix { color: var(--ombre); }
+.colonie.indispo .icone { filter: grayscale(.7); }
 .icone { grid-row: span 2; width: 52px; height: 52px; }
 .colonie .nom { font-weight: 500; min-width: 0; font-size: 1rem; }
 .colonie .prod { color: var(--brume); font-size: .82rem; grid-column: 2; min-width: 0; }
@@ -440,8 +440,8 @@ body[data-ere="5"] .lumiere { background:
 .mutation.acquise { border-color: var(--rose); background: rgba(242, 179, 198, .16); }
 .mutation.acquise .cout { color: var(--sauge); }
 .mutation.acquise + .mutation::before { background: var(--rose); box-shadow: 0 0 6px var(--rose); }
-.mutation:disabled:not(.acquise) { cursor: default; background: var(--verre-eteint); }
-.mutation:disabled:not(.acquise) > * { opacity: .55; }
+.mutation.indispo:not(.acquise) { cursor: default; background: var(--verre-eteint); }
+.mutation.indispo:not(.acquise) > * { opacity: .55; }
 .mutation.verrouillee > * { opacity: .4; }
 .mutation.dispo { border-color: var(--rose); background: rgba(242, 179, 198, .2); box-shadow: 0 0 20px -4px var(--rose); }
 
@@ -542,6 +542,97 @@ body[data-ere="5"] .lumiere { background:
     scrollbar-width: thin; scrollbar-color: rgba(241, 207, 134, .4) transparent; }
   .colonie .desc { display: block; grid-column: 2; font-size: .8rem; color: var(--ombre); }
   .toasts { top: auto; bottom: 28px; left: 25%; flex-direction: column-reverse; }
+}
+
+/* ---- Téléphone : tout tient dans l'écran, sans défiler ---------------------------------------
+   En haut le compteur, puis le tableau (il prend la place qui reste), puis une grille de tuiles
+   (une page par ère pour les colonies), puis les onglets. La description d'une tuile s'affiche dans
+   la bulle, posée en bas du tableau. */
+.bulle, .pages-eres { display: none; }
+@media (max-width: 899px) {
+  html, body { height: 100%; overflow: hidden; }
+  .appli {
+    height: 100dvh; padding-bottom: 0; gap: 0;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+  }
+  .appli > * { grid-column: 1; }
+  .barre { grid-row: 1; position: relative; padding-block: calc(6px + env(safe-area-inset-top, 0px)) 6px; }
+  .compte { display: flex; align-items: baseline; gap: 10px; }
+  .compteur { font-size: 2.1rem; }
+  .tableau { grid-row: 2; height: auto; min-height: 0; }
+  .titre-tableau { top: 8px; }
+  .panneau {
+    grid-row: 3; margin: 0 -16px; border-radius: 22px 22px 0 0; border-bottom: 0; padding: 10px 12px 8px;
+    overflow: hidden; background: var(--verre-opaque); box-shadow: 0 -16px 30px -16px rgba(0, 0, 0, .8);
+  }
+  #vue-evolution, #vue-options { max-height: 46dvh; overflow-y: auto; overscroll-behavior: contain; }
+  .onglets { position: static; grid-row: 4; margin: 0 -16px; }
+  .onglets button { min-height: 46px; }
+  .vue { gap: 8px; }
+  .vue > .aide, .vue h2, .titre-ere, .mutation .desc, .verrou-desc, .colonie .desc, .tuile .desc, .tuile .nom, .colonie .nom, .colonie .prod,
+  .palier-texte, .hors-page, #sporulationTexte, #fructificationTexte { display: none !important; }
+  .entete-vue { margin: 0; flex-wrap: nowrap; }
+
+  /* Pages des ères : pastilles 1, 2, 3… */
+  .pages-eres { display: flex; gap: 5px; }
+  .pages-eres button {
+    width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-weight: 600; font-size: .85rem;
+    border: 1px solid var(--teinte); background: transparent; color: var(--brume);
+  }
+  .pages-eres button[aria-pressed="true"] { background: var(--teinte); color: var(--sombre); box-shadow: 0 0 12px -2px var(--teinte); }
+  .quantite button { padding: 4px 8px; font-size: .78rem; }
+
+  /* Tuiles : pastille, nombre, prix */
+  .liste, .tuiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+  .colonie, .tuile {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    padding: 8px 4px 9px; border-radius: 16px; min-height: 84px; text-align: center;
+  }
+  .colonie .icone, .tuile .icone { width: 40px; height: 40px; grid-row: auto; }
+  .colonie .droite { display: contents; }
+  .colonie .nb {
+    position: absolute; top: 4px; right: 6px; font-size: 1.05rem; line-height: 1;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, .8);
+  }
+  .prix { font-size: .78rem; }
+  .colonie .palier { position: absolute; left: 10px; right: 10px; bottom: 4px; }
+  .colonie .palier .jauge { height: 3px; }
+  .plus-un { top: -4px; right: 4px; }
+  .tuile:nth-child(n + 9) { display: none; } /* les 8 moins chères */
+  .choisie { outline: 2px solid var(--or-vif); outline-offset: 1px; box-shadow: 0 0 22px -4px var(--or) !important; }
+  .verrou { grid-column: 1 / -1; flex-direction: row; align-items: center; padding: 6px 10px; font-size: .78rem; gap: 8px; }
+  .verrou > span:first-child { white-space: nowrap; }
+  .verrou #verrouTexte { display: none; }
+  .verrou .jauge { flex: 1; }
+
+  /* Mutations : la Sporulation sur une ligne, puis la prochaine mutation de chaque branche */
+  .carte-prestige { padding: 8px 12px; flex-wrap: nowrap; }
+  .carte-prestige h3 { font-size: 1.1rem; }
+  .bouton-prestige { min-width: 0; padding: 7px 14px; }
+  .arbre { gap: 6px; }
+  .branche h3 { font-size: 1rem; margin-bottom: 4px; }
+  .mutation { display: none; }
+  .mutation.prochaine { display: flex; min-height: 84px; }
+  .mutation + .mutation { margin-top: 0; }
+  .mutation::before { display: none; }
+  .branche-finie { margin: 0; text-align: center; color: var(--sauge); font-size: .8rem; }
+
+  /* La bulle de description : en bas du tableau, au-dessus des tuiles */
+  .bulle {
+    grid-row: 2; align-self: end; z-index: 8; margin: 0 0 10px; width: 100%;
+    display: flex; flex-direction: column; gap: 3px; text-align: left; cursor: pointer;
+    padding: 10px 14px; border-radius: 18px; border: 1px solid var(--bord-achetable);
+    background: var(--verre-opaque); box-shadow: 0 0 26px -8px var(--or), 0 12px 30px -10px rgba(0, 0, 0, .8);
+    animation: arrivee .25s cubic-bezier(.3, 1.4, .5, 1);
+  }
+  .bulle[hidden] { display: none; }
+  .bulle-titre { font-family: var(--f-titre); font-size: 1.2rem; font-weight: 700; color: var(--or-vif); }
+  .bulle-texte { font-size: .85rem; color: var(--brume); }
+  .bulle-bas { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .bulle-prix { font-weight: 700; color: var(--or-vif); }
+  .bulle-prix.cher { color: var(--ombre); }
+  .bulle-aide { font-size: .72rem; color: var(--ombre); }
+  .toasts { top: calc(env(safe-area-inset-top, 0px) + 56px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
